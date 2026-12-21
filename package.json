@@ -1,0 +1,49 @@
+{
+  "name": "satoshi-portal",
+  "productName": "Satoshi Portal",
+  "version": "0.1.0",
+  "description": "A retro terminal chat room set on 3 Jan 2009 — a small local LLM playing Satoshi Nakamoto.",
+  "author": "cypherpunk systems",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.freemilk.satoshiportal",
+    "productName": "Satoshi Portal",
+    "copyright": "2009 cypherpunk systems",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "SatoshiPortal-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Satoshi Portal",
+      "artifactName": "SatoshiPortal-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "SatoshiPortal-${version}-portable.exe"
+    }
+  }
+}

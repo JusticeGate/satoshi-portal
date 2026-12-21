@@ -1,32 +1,51 @@
 # Satoshi Portal
 
-A portable retro terminal that opens on **3 January 2009, 18:15 UTC**: a chat room with a small language model playing Satoshi Nakamoto. Ask it about Bitcoin and it answers in character; the conversation is saved on the device after you close the app.
+A retro terminal chat room that opens on **3 January 2009, 18:15 UTC**: talk to a small language model playing Satoshi Nakamoto. It answers in character about Bitcoin, and the conversation is saved after you close the app.
 
-## Run it
+It runs as a **Windows app** (its own window, no browser chrome) and as a plain web page.
 
-- **Preview:** tap Run in FreeMilk; the portal opens in the in-app browser.
-- **Portable:** download `index.html` and `assets/vt323.ttf`, keep them side by side, and open `index.html` in a modern browser (Chrome, Edge, Safari). No build step, no server, no dependencies.
-  Opening from `file://` works in most browsers; if the model fetch fails from a local file, serve the folder with any static file server instead.
+## Windows app
+
+Get the download from the repo's **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`** (on GitHub, signed in; the repo is private):
+
+- `SatoshiPortal-0.1.0-portable.exe` — no install: download it and run it.
+- `SatoshiPortal-Setup-0.1.0.exe` — installer (desktop shortcut, Start menu entry).
+
+Either way, a window opens with the terminal. The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, nothing exposed to the network) so the page runs on a normal secure origin: the chat log lives in `%APPDATA%\Satoshi Portal`, and the fetched model stays cached there between launches. Keep port 21321 free so the same origin is reused; if it is busy the app tries the next port and starts with empty storage. If WebGPU works it is used; otherwise the app falls back to CPU/WASM.
+
+The Actions workflow (`.github/workflows/windows.yml`) builds both files on `windows-latest` and uploads them as artifacts. Pushing to `main` rebuilds them.
+
+Run from source on Windows (needs Node 22.12+): `npm install` then `npm start`.
+
+Files: `main.js` (Electron main: window + local file relay), `package.json` (Electron and electron-builder config), `index.html` (the whole app), `assets/vt323.ttf` (VT323 font).
+
+## Web preview
+
+Tap Run in FreeMilk; the portal opens in the in-app browser. (The same `index.html` can also be opened from a local server without Electron.)
 
 ## First run: the brain
 
 The chat runs on **SmolLM2-360M-Instruct** (Hugging Face, Apache-2.0) through [Transformers.js](https://huggingface.co/docs/transformers.js), loaded from jsDelivr and pinned to `@4.3.2`.
 
 - On first start the portal asks for approval before downloading the model from huggingface.co: about **273 MB** when WebGPU is available, **388 MB** otherwise. Nothing is fetched without your yes.
-- The weights are cached by the browser (Cache Storage), so later visits load from cache. Your chat log lives in `localStorage` on the device only.
+- The weights are cached (browser Cache Storage, in `%APPDATA%\Satoshi Portal` in the Windows app), so later runs load from cache. Your chat log is kept in local storage on the device only.
 - If you decline, the terminal still works: the offline archive answers common Bitcoin questions. Type `/download` any time to fetch the brain.
-- The model runs entirely in the browser: WebGPU when available, otherwise CPU/WASM. No API key, no server, no account.
+- The model runs entirely on your machine: WebGPU when available, otherwise CPU/WASM. No API key, no account, no server beyond the one-time download.
+- A language model runs the persona; it is a small model *playing* Satoshi Nakamoto, not the real Satoshi.
 
 ## Commands
 
 - `/help` — list commands
-- `/download` — fetch the brain model (first time only; cached after)
+- `/download` — fetch the brain model (first time: ~273-388 MB, cached after)
 - `/clear` — wipe the chat log
 - `/about` — what this relay is
 
 ## Files
 
 - `index.html` — the whole app: CRT terminal, chat, commands, local model and offline archive
+- `main.js` — Electron main process: app window and local file relay
+- `package.json` — Electron + electron-builder settings (NSIS installer and portable exe)
 - `assets/vt323.ttf` — VT323 font (SIL Open Font License)
+- `.github/workflows/windows.yml` — builds the Windows downloads on GitHub Actions
 
-The persona is a small model *playing* Satoshi Nakamoto; it is not the real Satoshi. It knows Bitcoin as of 2009 (the whitepaper, the genesis block, proof-of-work, Merkle trees, the 21 million cap) and does not pretend to know the future.
+The persona is a small model *playing* Satoshi Nakamoto; it knows Bitcoin as of 2009 (the whitepaper, the genesis block, proof-of-work, Merkle trees, the 21 million cap) and does not pretend to know the future.
