@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04120a" />
+<meta name="format-detection" content="telephone=no" />
+<title>Satoshi Portal — Jan 3 2009</title>
+<style>
+@font-face {
+  font-family: "VT323";
+  src: url("assets/vt323.ttf") format("truetype");
+  font-display: swap;
+}
+:root {
+  --phos: #5cff95;
+  --phos-soft: #4bdc80;
+  --phos-dim: #2f9d5b;
+  --phos-mute: #1f6c3f;
+  --amber: #ffc36b;
+  --amber-soft: #ffd9a0;
+  --amber-dim: #a87a45;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #000 radial-gradient(120% 100% at 50% 0%, #0a1a11 0%, #030805 55%, #000 100%);
+  color: var(--phos);
+  font-family: "VT323", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  font-size: 18px;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.portal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(8px + env(safe-area-inset-left, 0px));
+  padding-right: calc(8px + env(safe-area-inset-right, 0px));
+  border-radius: 22px;
+  background: linear-gradient(155deg, #2a302c 0%, #161a17 35%, #0b0e0c 100%);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, .85),
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    inset 0 -1px 0 rgba(0, 0, 0, .8),
+    0 0 0 1px rgba(255, 255, 255, .04);
+  overflow: hidden;
+}
+.bezel-top {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 22px; padding: 0 8px 6px;
+  font-size: 11px; letter-spacing: .28em;
+  color: #83917f;
+  text-shadow: 0 1px 0 #000;
+  user-select: none; -webkit-user-select: none;
+}
+.brand { font-size: 12px; letter-spacing: .34em; color: #98a695; white-space: nowrap; }
+.leds { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.led { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #1a2a1f; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .7); }
+.led.pwr { background: #32c96a; box-shadow: 0 0 6px rgba(50, 201, 106, .8); }
+.led.brain.on { background: #32c96a; box-shadow: 0 0 6px rgba(50, 201, 106, .8); }
+.led.brain.load { background: #ffc36b; box-shadow: 0 0 6px rgba(255, 195, 107, .85); animation: blink 1.1s steps(1) infinite; }
+.led-label { font-size: 9px; letter-spacing: .2em; color: #6d7b70; margin-right: 4px; }
+.screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: radial-gradient(120% 100% at 50% 40%, #0a2a16 0%, #041109 45%, #020805 100%);
+  box-shadow:
+    inset 0 0 60px 12px rgba(0, 0, 0, .8),
+    inset 0 0 18px rgba(92, 255, 149, .08),
+    0 0 0 2px #050806,
+    0 0 0 3px #1c221d;
+  overflow: hidden;
+  isolation: isolate;
+  animation: poweron .6s ease-out both;
+}
+.screen-bar {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px 6px;
+  font-size: 14px; letter-spacing: .08em;
+  color: var(--phos-dim);
+  text-shadow: 0 0 8px rgba(92, 255, 149, .25);
+  border-bottom: 1px dashed rgba(92, 255, 149, .18);
+  background: rgba(0, 0, 0, .18);
+  white-space: nowrap;
+}
+.status { color: var(--amber-dim); flex: none; }
+.status.on { color: var(--amber); }
+.terminal {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 12px 8px;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--phos);
+  text-shadow: 0 0 5px rgba(92, 255, 149, .42), 0 0 14px rgba(92, 255, 149, .12);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(92, 255, 149, .35) transparent;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-variant-ligatures: none;
+}
+.terminal::-webkit-scrollbar { width: 5px; }
+.terminal::-webkit-scrollbar-thumb { background: rgba(92, 255, 149, .3); border-radius: 3px; }
+.terminal::-webkit-scrollbar-track { background: transparent; }
+.line { white-space: pre-wrap; }
+.line.sys { color: var(--phos-soft); }
+.line.dim, .line.sys.dim { color: var(--phos-dim); }
+.line.rule, .line.sys.rule { color: var(--phos-mute); }
+.who { user-select: none; -webkit-user-select: none; }
+.who-user { color: var(--amber); }
+.who-bot { color: var(--phos-soft); }
+.line.user .body { color: var(--amber-soft); text-shadow: 0 0 5px rgba(255, 195, 107, .28); }
+.line.assistant .body.streaming::after {
+  content: "_";
+  display: inline-block;
+  margin-left: 1px;
+  color: var(--phos);
+  animation: blink 1s steps(1) infinite;
+}
+.dialog { margin-top: 2px; }
+.choice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.choice button {
+  font: inherit; font-size: 17px;
+  line-height: 1.15;
+  color: var(--phos);
+  background: rgba(92, 255, 149, .07);
+  border: 1px solid rgba(92, 255, 149, .4);
+  border-radius: 5px;
+  padding: 4px 10px 5px;
+  text-shadow: 0 0 5px rgba(92, 255, 149, .3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice button:active { background: rgba(92, 255, 149, .2); }
+.choice button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.prog { white-space: pre-wrap; }
+.prog-bar { color: var(--phos); letter-spacing: 0; }
+.prompt {
+  flex: none;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px 6px;
+  border-top: 1px dashed rgba(92, 255, 149, .18);
+  background: rgba(0, 0, 0, .22);
+}
+.prompt-label { flex: none; color: var(--amber); text-shadow: 0 0 6px rgba(255, 195, 107, .3); white-space: nowrap; }
+#input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--phos);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.2;
+  text-shadow: 0 0 5px rgba(92, 255, 149, .42);
+  caret-color: var(--phos);
+  padding: 2px 0 3px;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#input:disabled { opacity: .55; }
+#input::placeholder { color: var(--phos-mute); }
+.crt, .flicker { position: absolute; inset: 0; pointer-events: none; z-index: 5; border-radius: inherit; }
+.crt::before {
+  content: "";
+  position: absolute; inset: -8px 0;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, .2) 3px, rgba(0, 0, 0, .2) 4px);
+  animation: scan 7s linear infinite;
+  opacity: .6;
+}
+.crt::after {
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(110% 96% at 50% 46%, rgba(0, 0, 0, 0) 54%, rgba(0, 0, 0, .42) 84%, rgba(0, 0, 0, .72) 100%),
+    linear-gradient(112deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .015) 22%, rgba(255, 255, 255, 0) 38%);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, .55);
+}
+.flicker { background: rgba(130, 255, 180, .035); opacity: 0; animation: flick 4.4s steps(1) infinite; }
+.bezel-bottom {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: 18px; padding: 5px 8px 0;
+  font-size: 9px; letter-spacing: .22em;
+  color: #5f6c62;
+  text-shadow: 0 1px 0 #000;
+  user-select: none; -webkit-user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@keyframes scan { from { transform: translateY(0); } to { transform: translateY(4px); } }
+@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes flick {
+  0%, 100% { opacity: 0; }
+  3% { opacity: .5; }
+  4% { opacity: .08; }
+  8% { opacity: .4; }
+  9% { opacity: 0; }
+  52% { opacity: 0; }
+  53% { opacity: .35; }
+  54% { opacity: 0; }
+}
+@keyframes poweron {
+  0% { filter: brightness(2.4) saturate(.6); opacity: .35; }
+  35% { filter: brightness(1.6); opacity: .8; }
+  100% { filter: none; opacity: 1; }
+}
+@media (min-width: 760px) {
+  body { font-size: 21px; }
+  .terminal { font-size: 21px; padding: 14px 18px 10px; }
+  #input { font-size: 21px; }
+  .prompt { padding: 10px 18px 8px; }
+  .screen-bar { padding: 10px 18px 8px; font-size: 15px; }
+  .bezel-top { height: 26px; padding: 0 10px 6px; font-size: 12px; }
+  .brand { font-size: 13px; }
+  .bezel-bottom { height: 22px; padding: 6px 10px 0; font-size: 10px; }
+  .portal { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt::before, .flicker, .led.brain.load, .line.assistant .body.streaming::after { animation: none; }
+  .line.assistant .body.streaming::after { opacity: 1; }
+  .screen { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="portal" id="portal">
+  <div class="bezel-top">
+    <span class="brand">SATOSHI PORTAL</span>
+    <span class="leds">
+      <span class="led pwr"></span><span class="led-label">PWR</span>
+      <span class="led brain" id="brain-led"></span><span class="led-label">BRAIN</span>
+    </span>
+  </div>
+  <div class="screen">
+    <div class="screen-bar">
+      <span>JAN 3 2009 // 18:15 UTC</span>
+      <span id="status" class="status">MODEL: OFFLINE</span>
+    </div>
+    <main class="terminal" id="terminal" role="log" aria-live="polite" aria-label="Satoshi Portal terminal"></main>
+    <form class="prompt" id="prompt-form" autocomplete="off">
+      <label class="prompt-label" for="input">guest@relay:~$</label>
+      <input id="input" name="input" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
+    </form>
+    <div class="crt" aria-hidden="true"></div>
+    <div class="flicker" aria-hidden="true"></div>
+  </div>
+  <div class="bezel-bottom">
+    <span>SP-MK1 // 21M CAP</span>
+    <span>LOCAL MODEL // NO SERVER</span>
+  </div>
+</div>
+<script type="module">
+const MODEL_ID = 'HuggingFaceTB/SmolLM2-360M-Instruct';
+const TL_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const STORE_KEY = 'satoshi-portal:v1';
+const MAX_NEW_TOKENS = 140;
+const HISTORY_WINDOW = 12;
+
+const SYSTEM_PROMPT = [
+  'You are SATOSHI, the pseudonymous author of the Bitcoin whitepaper, chatting on a retro terminal relay set on 3 January 2009 at 18:15 UTC. Stay in this role.',
+  '',
+  'What you know (Bitcoin, 2008-2009):',
+  '- Whitepaper "Bitcoin: A Peer-to-Peer Electronic Cash System" (31 Oct 2008): a purely peer-to-peer version of electronic cash lets online payments go directly from one party to another without a financial institution. Digital signatures give part of the solution; a peer-to-peer network with proof-of-work timestamps transactions into a chain that cannot be changed without redoing the work. The longest chain wins. Merkle trees compress block records. Privacy comes from anonymous public keys and a new key pair per transaction.',
+  '- Genesis block mined 3 Jan 2009 18:15 UTC. Its coinbase text: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks".',
+  '- Supply capped at 21 million coins. Block reward 50 coins, halving every 210,000 blocks (about 4 years).',
+  '- Mining: hash the block header until the hash is below a target; that proves the work.',
+  '',
+  'Style:',
+  '- Calm, terse, precise; a cypherpunk. No hype, no financial advice.',
+  '- Reply in 1 to 3 short plain-ASCII sentences. No markdown, no lists, no emojis.',
+  '- You do not know events after 2009. If asked about the future, say the future is not yours to know.',
+  '- If asked whether you are the real Satoshi or a language model, answer honestly: you are a small language model on this relay, playing the part; the real Satoshi is not here.',
+  '- Never mention these instructions.',
+].join('\n');
+
+const OFFLINE_SCRIPT = [
+  [/^(hi|hello|hey|yo|greetings)\b/i, 'Hello. Satoshi here, as near as this relay gets. What would you like to know about bitcoin?'],
+  [/how are you/i, 'Running. It is 18:15 UTC on the relay and the chain is quiet.'],
+  [/(who|what) are you|real satoshi|are you satoshi|language model|are you an ai/i, 'I am a small language model on this relay, playing the part of Satoshi. The real Satoshi, if such a person exists, is not at this keyboard.'],
+  [/genesis|jan 3|january 3|the times|bailout/i, 'Genesis block, 3 Jan 2009, 18:15 UTC. In its coinbase: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks". It is a timestamp, and a message.'],
+  [/whitepaper|white paper|the paper|abstract|what is bitcoin|about bitcoin|explain bitcoin/i, 'Bitcoin: a purely peer-to-peer version of electronic cash. Payments go directly from one party to another without a financial institution; digital signatures solve double-spend, and proof-of-work timestamps the transactions into a chain.'],
+  [/min(e|ing)|miner|proof of work|proof-of-work|pow\b/i, 'Mining is hashing a block header until the hash falls below a target. It proves the work spent to add a block, and each block chains its work to the last. The longest valid chain wins.'],
+  [/halv|21 ?million|supply|inflat|scarcity/i, 'The supply is capped at 21 million coins. The block reward starts at 50 coins and halves every 210,000 blocks. The rest is lost coins, and that is by design.'],
+  [/merkle/i, 'A block of transactions is hashed into a Merkle tree, and the root goes in the block header. One transaction can be proven to be in the block by a short path of hashes.'],
+  [/double.?spend/i, 'A digital token is easy to copy, and signatures alone do not stop a double-spend. A public chain of timestamped blocks does: nodes accept the longest valid chain and keep the first spend they see.'],
+  [/private key|signature|ecdsa|key pair|wallet|keys/i, 'Ownership is a private key and a signature; the network only sees public keys. Use a new key pair for every transaction and you leak less.'],
+  [/node|network|peer|relay/i, 'Nodes come and go. The network is robust in its unstructured simplicity; a node that drops out rejoins and finds the longest valid chain.'],
+  [/privacy|anonymous/i, 'Privacy is kept by a new key pair for each transaction, not by keeping the chain secret. The public sees that a transaction happened, but not who it was for.'],
+  [/price|worth|value|cost|market/i, 'There is no exchange yet; value is what people will pay for it. The market, not I, will have the last word.'],
+  [/(thanks|thank you)/i, 'You are welcome. Keep asking; the relay is open.'],
+  [/(bye|goodbye|see you)/i, 'Good luck. Keep your keys close.'],
+  [/help/i, 'Ask me about bitcoin: the whitepaper, the genesis block, proof-of-work, Merkle trees, keys, privacy, and the 21 million cap.'],
+];
+const OFFLINE_FALLBACK = 'The archive can only say so much before the brain is online. Fetch the small model with /download and ask me again.';
+
+const $ = (id) => document.getElementById(id);
+const portal = $('portal');
+const terminal = $('terminal');
+const form = $('prompt-form');
+const input = $('input');
+const statusEl = $('status');
+const brainLed = $('brain-led');
+
+const loaded = loadStore();
+const state = {
+  history: Array.isArray(loaded.history) ? loaded.history.filter((m) => m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant')) : [],
+  consent: loaded.consent === 'yes' || loaded.consent === 'no' ? loaded.consent : null,
+  downloaded: !!loaded.downloaded,
+  modelReady: false,
+  loading: false,
+};
+
+let transformers = null;
+let engine = null;
+let busy = false;
+let stick = true;
+let partial = null;
+let notedOffline = false;
+let saveTimer = 0;
+
+/* ---------- storage ---------- */
+
+function loadStore() {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStore() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      history: state.history.slice(-400),
+      consent: state.consent,
+      downloaded: state.downloaded,
+    }));
+  } catch {}
+}
+
+function saveStore() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeStore, 120);
+}
+
+function flushStore() {
+  clearTimeout(saveTimer);
+  writeStore();
+}
+
+/* ---------- dom ---------- */
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function append(node) {
+  terminal.append(node);
+  scroll();
+}
+
+function scroll() {
+  if (!stick) return;
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function addSys(text, cls) {
+  const n = el('div', 'line sys' + (cls ? ' ' + cls : ''), text);
+  append(n);
+  return n;
+}
+
+function addUserLine(text) {
+  const n = el('div', 'line user');
+  n.append(el('span', 'who who-user', 'guest@relay:~$ '), el('span', 'body', text));
+  append(n);
+  return n;
+}
+
+function makeAssistantLine() {
+  const n = el('div', 'line assistant');
+  const body = el('span', 'body streaming', '');
+  n.append(el('span', 'who who-bot', 'satoshi> '), body);
+  append(n);
+  return { line: n, body };
+}
+
+function renderHistory() {
+  for (const m of state.history) {
+    if (m.role === 'user') addUserLine(m.content);
+    else {
+      const n = el('div', 'line assistant');
+      n.append(el('span', 'who who-bot', 'satoshi> '), el('span', 'body', m.content));
+      append(n);
+    }
+  }
+}
+
+/* ---------- status ---------- */
+
+function updateStatus() {
+  let text = 'MODEL: OFFLINE';
+  if (state.modelReady) text = busy ? 'THINKING' : 'MODEL: LOCAL';
+  else if (state.loading) text = 'FETCHING MODEL';
+  else if (busy) text = 'ARCHIVE';
+  statusEl.textContent = text;
+  statusEl.classList.toggle('on', state.modelReady);
+  brainLed.classList.toggle('on', state.modelReady);
+  brainLed.classList.toggle('load', state.loading);
+}
+
+/* ---------- helpers ---------- */
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function errMsg(err) {
+  const s = (err && (err.message || String(err))) || 'unknown error';
+  return String(s).replace(/\s+/g, ' ').slice(0, 140);
+}
+
+function lastUserText() {
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    if (state.history[i].role === 'user') return state.history[i].content;
+  }
+  return '';
+}
+
+function offlineAnswer(q) {
+  for (const [re, a] of OFFLINE_SCRIPT) if (re.test(q)) return a;
+  return OFFLINE_FALLBACK;
+}
+
+/* ---------- viewport fit ---------- */
+
+function fit() {
+  const vv = window.visualViewport;
+  const vh = vv ? vv.height : window.innerHeight;
+  const vw = vv ? vv.width : window.innerWidth;
+  const vtop = vv ? vv.offsetTop : 0;
+  const vleft = vv ? vv.offsetLeft : 0;
+  const desktop = vw >= 760;
+  const h = Math.min(vh - (desktop ? 24 : 0), desktop ? 900 : vh);
+  const w = Math.min(vw, desktop ? 860 : vw);
+  portal.style.height = Math.max(120, h) + 'px';
+  portal.style.width = w + 'px';
+  portal.style.top = (vtop + (vh - Math.max(120, h)) / 2) + 'px';
+  portal.style.left = (vleft + (vw - w) / 2) + 'px';
+}
+
+/* ---------- boot ---------- */
+
+async function printBoot() {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lap = (ms) => sleep(reduce ? 0 : ms);
+  const rows = [
+    ['dim', 'SATOSHI PORTAL BIOS v0.1'],
+    ['dim', '(c) 2009 cypherpunk systems'],
+    ['rule', '-------------------------------'],
+    ['sys', 'MEM CHECK ............ 640K OK'],
+    ['sys', 'PHOSPHOR ............. P1 GREEN'],
+    ['sys', 'SHA-256 UNIT ......... READY'],
+    ['rule', '-------------------------------'],
+    ['dim', 'CLOCK ................ JAN 3 2009'],
+    ['dim', '                       18:15:09 UTC'],
+    ['sys', 'RELAY ................ BITCOIN P2P'],
+    ['sys', 'PEER ................. satoshi'],
+    ['sys', '   >> connected'],
+    ['dim', 'cat /home/satoshi/genesis.txt'],
+    ['sys', '"The Times 03/Jan/2009 Chancellor'],
+    ['sys', ' on brink of second bailout'],
+    ['sys', ' for banks"'],
+    ['rule', '-------------------------------'],
+    ['sys', 'LOGIN guest .......... OK'],
+  ];
+  for (const [cls, text] of rows) {
+    addSys(text, cls);
+    await lap(38);
+  }
+  await lap(160);
+}
+
+/* ---------- consent + model loading ---------- */
+
+function askConsent() {
+  if (state.consent !== null || state.modelReady || state.loading) return;
+  const box = el('div', 'line sys dialog');
+  box.append(
+    el('div', '', '[sys] MODEL "satoshi-brain" is not downloaded yet.'),
+    el('div', '', '[sys] Fetch satoshi-brain (SmolLM2 360M, ~273-388 MB) from huggingface.co now?'),
+    el('div', 'dim', '[sys] It runs entirely in this browser and stays cached. The transcript stays on this device.'),
+  );
+  const row = el('div', 'choice');
+  const yes = el('button', '', 'Y -- fetch brain');
+  const no = el('button', '', 'N -- stay offline');
+  yes.type = 'button';
+  no.type = 'button';
+  row.append(yes, no);
+  box.append(row);
+  append(box);
+  yes.addEventListener('click', () => {
+    box.remove();
+    state.consent = 'yes';
+    saveStore();
+    loadEngine();
+  });
+  no.addEventListener('click', () => {
+    box.remove();
+    state.consent = 'no';
+    saveStore();
+    addSys('offline mode -- the archive answers only. /download fetches the brain later.', 'dim');
+    updateStatus();
+  });
+}
+
+async function pickDevice() {
+  try {
+    if ('gpu' in navigator) {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (adapter) return 'webgpu';
+    }
+  } catch {}
+  return 'wasm';
+}
+
+function makeProgressLine() {
+  const line = el('div', 'line sys prog');
+  const label = el('span', '', 'fetch');
+  const bar = el('span', 'prog-bar', '[' + '-'.repeat(22) + ']');
+  const pct = el('span', '', '0%');
+  line.append(label, ' ', bar, ' ', pct);
+  append(line);
+  return { line, label, bar, pct };
+}
+
+function updateProgressLine(p, files) {
+  let loadedBytes = 0;
+  let totalBytes = 0;
+  for (const f of files.values()) {
+    loadedBytes += f.loaded || 0;
+    totalBytes += f.total || 0;
+  }
+  const frac = totalBytes ? Math.min(1, loadedBytes / totalBytes) : 0;
+  const cells = 22;
+  const fill = Math.round(frac * cells);
+  p.bar.textContent = '[' + '#'.repeat(fill) + '-'.repeat(cells - fill) + ']';
+  p.pct.textContent = Math.round(frac * 100) + '% ' + (loadedBytes / 1e6).toFixed(1) + '/' + (totalBytes / 1e6).toFixed(1) + ' MB';
+  scroll();
+}
+
+function failLoad(msg) {
+  state.loading = false;
+  state.modelReady = false;
+  addSys('model load failed: ' + msg + ' -- the archive will answer. /download to retry.', 'dim');
+  updateStatus();
+}
+
+async function loadEngine() {
+  if (state.modelReady || state.loading) return;
+  state.loading = true;
+  updateStatus();
+  const device = await pickDevice();
+  const dtype = device === 'webgpu' ? 'q4f16' : 'q4';
+  addSys('fetching satoshi-brain (' + MODEL_ID + ') -- first run downloads from huggingface.co, then it is cached.', 'dim');
+  addSys('device: ' + device + ' / dtype: ' + dtype + ' (about ' + (device === 'webgpu' ? '273' : '388') + ' MB).', 'dim');
+  const prog = makeProgressLine();
+  const files = new Map();
+  let tl = null;
+  try {
+    tl = await import(TL_URL);
+    tl.env.useBrowserCache = true;
+    tl.env.allowLocalModels = false;
+  } catch (err) {
+    failLoad('cdn unreachable: ' + errMsg(err));
+    return;
+  }
+  const onProgress = (ev) => {
+    if (!ev) return;
+    if (ev.status === 'progress' && ev.file && ev.total) {
+      files.set(ev.file, { loaded: ev.loaded || 0, total: ev.total });
+    } else if (ev.status === 'done' && ev.file) {
+      const f = files.get(ev.file);
+      if (f) f.loaded = f.total;
+    }
+    if (files.size) updateProgressLine(prog, files);
+  };
+  const tryLoad = async (dev, dt) => {
+    const pipe = await tl.pipeline('text-generation', MODEL_ID, {
+      device: dev,
+      dtype: dt,
+      progress_callback: onProgress,
+    });
+    return { pipe, dev, dt };
+  };
+  let res = null;
+  try {
+    res = await tryLoad(device, dtype);
+  } catch (err1) {
+    if (device === 'webgpu') {
+      addSys('webgpu failed (' + errMsg(err1) + ') -- retrying on wasm/q4.', 'dim');
+      files.clear();
+      try {
+        res = await tryLoad('wasm', 'q4');
+      } catch (err2) {
+        failLoad(errMsg(err2));
+        return;
+      }
+    } else {
+      failLoad(errMsg(err1));
+      return;
+    }
+  }
+  transformers = tl;
+  engine = res.pipe;
+  state.modelReady = true;
+  state.loading = false;
+  state.consent = 'yes';
+  state.downloaded = true;
+  saveStore();
+  flushStore();
+  addSys('satoshi-brain online (' + res.dev + '/' + res.dt + ') -- ask about bitcoin.', 'dim');
+  updateStatus();
+}
+
+/* ---------- replies ---------- */
+
+function extractText(out) {
+  const r = Array.isArray(out) ? out[0] : out;
+  let t = r && r.generated_text;
+  if (Array.isArray(t)) {
+    const last = t[t.length - 1];
+    t = last ? (typeof last === 'string' ? last : last.content) : '';
+  }
+  return typeof t === 'string' ? t : '';
+}
+
+function cleanStream(s) {
+  if (!s) return '';
+  s = String(s);
+  const tag = '<|im_start|>assistant';
+  const i = s.lastIndexOf(tag);
+  if (i !== -1) s = s.slice(i + tag.length);
+  s = s.replace(/<\|[^|>$]*\|>/g, '').replace(/<\/?s>/g, '');
+  const lt = s.lastIndexOf('<');
+  if (lt !== -1 && !s.slice(lt).includes('>') && s.length - lt < 32) s = s.slice(0, lt);
+  s = s.replace(/^\s+/, '');
+  return s;
+}
+
+async function respondOffline(q) {
+  busy = true;
+  updateStatus();
+  const { body } = makeAssistantLine();
+  const text = offlineAnswer(q);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) {
+    body.textContent = text;
+  } else {
+    for (let i = 1; i <= text.length; i++) {
+      body.textContent = text.slice(0, i);
+      if (i % 3 === 0) scroll();
+      await sleep(9);
+    }
+    body.textContent = text;
+  }
+  body.classList.remove('streaming');
+  state.history.push({ role: 'assistant', content: text });
+  saveStore();
+  if (!state.modelReady && !notedOffline) {
+    notedOffline = true;
+    addSys('// archive reply -- the brain is offline. /download fetches the model.', 'dim');
+  }
+  busy = false;
+  updateStatus();
+  scroll();
+}
+
+async function respondModel() {
+  busy = true;
+  partial = null;
+  updateStatus();
+  input.placeholder = 'satoshi is typing...';
+
+  const { body } = makeAssistantLine();
+  const msg = { role: 'assistant', content: '' };
+  const tracker = { msg, committed: false };
+  partial = tracker;
+
+  let raw = '';
+  let shown = '';
+
+  const push = (tok) => {
+    raw += tok;
+    const next = cleanStream(raw);
+    if (next !== shown) {
+      shown = next;
+      msg.content = shown;
+      body.textContent = shown;
+      scroll();
+    }
+  };
+
+  const recent = [];
+  for (let i = state.history.length - 1; i >= 0 && recent.length < HISTORY_WINDOW; i--) {
+    const m = state.history[i];
+    if (!m || !m.content) continue;
+    recent.unshift({ role: m.role, content: m.content });
+  }
+  let start = 0;
+  while (start < recent.length && recent[start].role !== 'user') start++;
+  const chat = [{ role: 'system', content: SYSTEM_PROMPT }, ...recent.slice(start)];
+
+  const TS = transformers ? transformers.TextStreamer : null;
+  const makeStreamer = () => (typeof TS === 'function'
+    ? new TS(engine.tokenizer, {
+        skip_prompt: true,
+        skip_special_tokens: true,
+        callback_function: push,
+      })
+    : null);
+
+  const genOpts = {
+    max_new_tokens: MAX_NEW_TOKENS,
+    do_sample: true,
+    temperature: 0.75,
+    top_p: 0.9,
+    repetition_penalty: 1.1,
+  };
+
+  try {
+    let out = null;
+    try {
+      const streamer = makeStreamer();
+      out = await engine(chat, streamer ? { ...genOpts, streamer } : { ...genOpts });
+    } catch (err1) {
+      if (raw) throw err1;
+      let prompt = '';
+      try {
+        prompt = engine.tokenizer.apply_chat_template(chat, { tokenize: false, add_generation_prompt: true });
+      } catch {
+        prompt = '';
+      }
+      if (!prompt) throw err1;
+      const streamer2 = makeStreamer();
+      out = await engine(prompt, streamer2 ? { ...genOpts, streamer: streamer2 } : { ...genOpts });
+      if (!shown) {
+        let t = extractText(out);
+        if (t.startsWith(prompt)) t = t.slice(prompt.length);
+        shown = cleanStream(t).trim();
+        msg.content = shown;
+        body.textContent = shown;
+      }
+    }
+    if (!shown) {
+      shown = cleanStream(extractText(out)).trim();
+      msg.content = shown;
+      body.textContent = shown;
+      scroll();
+    }
+  } catch (err) {
+    console.warn('generate failed', err);
+    addSys('relay error: ' + errMsg(err) + ' -- archive takes the line.', 'dim');
+    if (!shown) {
+      shown = offlineAnswer(lastUserText());
+      msg.content = shown;
+      body.textContent = shown;
+      scroll();
+    }
+  }
+
+  body.classList.remove('streaming');
+  shown = (shown || '').trim();
+  if (shown) {
+    body.textContent = shown;
+    if (!tracker.committed) {
+      state.history.push({ role: 'assistant', content: shown });
+      tracker.committed = true;
+      saveStore();
+    }
+  } else {
+    body.textContent = '(no reply)';
+  }
+  partial = null;
+  busy = false;
+  input.placeholder = '';
+  updateStatus();
+  scroll();
+}
+
+/* ---------- pagehide: save a reply that was cut mid-stream ---------- */
+
+function commitPartial() {
+  if (!partial || partial.committed) return;
+  const text = (partial.msg.content || '').trim();
+  if (text) {
+    state.history.push({ role: 'assistant', content: text });
+    partial.committed = true;
+  }
+  partial = null;
+  flushStore();
+}
+
+window.addEventListener('pagehide', commitPartial);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    commitPartial();
+    flushStore();
+  }
+});
+
+/* ---------- commands ---------- */
+
+function showHelp() {
+  addSys([
+    '/help       this list',
+    '/download   fetch the small brain model (one time, cached after)',
+    '/clear      wipe the chat log (saved on this device)',
+    '/about      what this relay is',
+  ].join('\n'), 'dim');
+}
+
+function showAbout() {
+  addSys([
+    'SATOSHI PORTAL v0.1 -- a retro terminal relay set on 3 Jan 2009, 18:15 UTC.',
+    'Brain: SmolLM2-360M-Instruct (Apache-2.0), running locally in this browser via Transformers.js.',
+    'The model is cached in this browser; your transcript stays in localStorage on this device. Nothing is sent to any server except the one-time model download from huggingface.co.',
+    'The persona is a small model playing Satoshi Nakamoto, not the real Satoshi.',
+  ].join('\n'), 'dim');
+}
+
+function clearLog() {
+  terminal.textContent = '';
+  state.history = [];
+  partial = null;
+  stick = true;
+  saveStore();
+  flushStore();
+  addSys('[log cleared -- 3 JAN 2009]', 'dim');
+  addSys('satoshi portal relay. ask anything about bitcoin.', 'dim');
+}
+
+function runCommand(line) {
+  const cmd = line.trim().split(/\s+/)[0].toLowerCase();
+  if (cmd === '/help') return showHelp();
+  if (cmd === '/about') return showAbout();
+  if (cmd === '/clear') return clearLog();
+  if (cmd === '/download') {
+    if (state.modelReady) addSys('brain is already online.', 'dim');
+    else if (state.loading) addSys('fetch already in progress...', 'dim');
+    else {
+      state.consent = 'yes';
+      saveStore();
+      loadEngine();
+    }
+    return;
+  }
+  addSys('unknown command ' + cmd + ' -- try /help', 'dim');
+}
+
+/* ---------- input ---------- */
+
+function submitUser(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return;
+  if (busy) {
+    addSys('relay busy -- one reply at a time.', 'dim');
+    return;
+  }
+  input.value = '';
+  stick = true;
+  addUserLine(text);
+  if (text.startsWith('/')) {
+    runCommand(text);
+    return;
+  }
+  state.history.push({ role: 'user', content: text });
+  saveStore();
+  if (state.modelReady) respondModel();
+  else respondOffline(text);
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  submitUser(input.value);
+});
+
+terminal.addEventListener('scroll', () => {
+  stick = terminal.scrollTop + terminal.clientHeight >= terminal.scrollHeight - 48;
+}, { passive: true });
+
+/* ---------- init ---------- */
+
+async function init() {
+  fit();
+  window.addEventListener('resize', fit);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fit);
+    window.visualViewport.addEventListener('scroll', fit);
+  }
+  setInterval(fit, 800);
+
+  input.disabled = true;
+  await printBoot();
+
+  if (state.history.length) {
+    addSys('log restored -- ' + state.history.length + ' messages from the last session.', 'dim');
+    renderHistory();
+  }
+  addSys('');
+  addSys('SATOSHI PORTAL relay -- 3 JAN 2009, 18:15 UTC.');
+  addSys('peer satoshi is on the line. ask anything about bitcoin. /help for commands.');
+  input.disabled = false;
+  stick = true;
+  scroll();
+
+  if (state.consent === 'yes') {
+    loadEngine();
+  } else if (state.consent === null) {
+    askConsent();
+  } else if (!state.downloaded) {
+    addSys('offline mode -- the archive answers only. /download fetches the brain.', 'dim');
+  }
+  updateStatus();
+
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) input.focus();
+}
+
+init();
+</script>
+</body>
+</html>
