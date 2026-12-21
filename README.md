@@ -2,6 +2,14 @@
 
 A retro terminal chat room that opens on **3 January 2009, 18:15 UTC**: talk to a small language model playing Satoshi Nakamoto. It answers in character about Bitcoin, and the conversation is saved after you close the app.
 
+## Screenshots
+
+![The terminal on 3 January 2009, with the first-run prompt to fetch the brain](docs/screenshots/terminal.jpg)
+
+![Satoshi answers about the whitepaper from the offline archive](docs/screenshots/chat.jpg)
+
+The first is the first run: the terminal boots and asks whether to fetch the brain. The second is the offline archive answering while the model is not loaded; once you fetch the brain, replies come from the local model.
+
 It runs as a **Windows app** (its own window, no browser chrome) and as a plain web page.
 
 ## Windows app
@@ -49,5 +57,12 @@ The chat runs on **SmolLM2-360M-Instruct** (Hugging Face, Apache-2.0) through [T
 - `package.json` — Electron + electron-builder settings (NSIS installer and portable exe)
 - `assets/vt323.ttf` — VT323 font (SIL Open Font License)
 - `.github/workflows/windows.yml` — builds the Windows downloads on GitHub Actions
+- `docs/screenshots/` — the two screenshots above
+- `SECURITY.md` — how the app handles your data and how to report a vulnerability
+- `LICENSE` — MIT
 
 The persona is a small model *playing* Satoshi Nakamoto; it knows Bitcoin as of 2009 (the whitepaper, the genesis block, proof-of-work, Merkle trees, the 21 million cap) and does not pretend to know the future.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Security notes are in [SECURITY.md](SECURITY.md).
