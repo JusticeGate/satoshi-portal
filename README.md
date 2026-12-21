@@ -11,7 +11,9 @@ Get the download from the repo's **Actions → Windows build → latest run → 
 - `SatoshiPortal-0.1.0-portable.exe` — no install: download it and run it.
 - `SatoshiPortal-Setup-0.1.0.exe` — installer (desktop shortcut, Start menu entry).
 
-Either way, a window opens with the terminal. The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, nothing exposed to the network) so the page runs on a normal secure origin: the chat log lives in `%APPDATA%\Satoshi Portal`, and the fetched model stays cached there between launches. Keep port 21321 free so the same origin is reused; if it is busy the app tries the next port and starts with empty storage. If WebGPU works it is used; otherwise the app falls back to CPU/WASM.
+Either way, a window opens with the terminal. The EXEs are unsigned (no code-signing certificate), so Windows SmartScreen may say "Windows protected your PC": choose More info → Run anyway.
+
+The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, nothing exposed to the network) so the page runs on a normal secure origin: the chat log lives in `%APPDATA%\Satoshi Portal`, and the fetched model stays cached there between launches. Keep port 21321 free so the same origin is reused; if it is busy the app tries the next port and starts with empty storage. If WebGPU works it is used; otherwise the app falls back to CPU/WASM.
 
 The Actions workflow (`.github/workflows/windows.yml`) builds both files on `windows-latest` and uploads them as artifacts. Pushing to `main` rebuilds them.
 
