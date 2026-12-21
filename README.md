@@ -14,10 +14,10 @@ It runs as a **Windows app** (its own window, no browser chrome) and as a plain 
 
 ## Windows app
 
-Get the download from the repo's **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`** (on GitHub, signed in; the repo is private):
+Get the download from the repo's **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`** (on GitHub):
 
 - `SatoshiPortal-0.1.0-portable.exe` — no install: download it and run it.
-- `SatoshiPortal-Setup-0.1.0.exe` — installer (desktop shortcut, Start menu entry).
+- `SatoshiPortal-Setup-0.1.0.exe` — installer (desktop shortcut, Start menu entry, uninstaller and a Start menu "Uninstall Satoshi Portal" shortcut).
 
 Either way, a window opens with the terminal. The EXEs are unsigned (no code-signing certificate), so Windows SmartScreen may say "Windows protected your PC": choose More info → Run anyway.
 
@@ -25,9 +25,15 @@ The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, no
 
 The Actions workflow (`.github/workflows/windows.yml`) builds both files on `windows-latest` and uploads them as artifacts. Pushing to `main` rebuilds them.
 
+### Uninstall (removes everything)
+
+Uninstall the installed app from **Windows Settings → Apps → Installed apps → Satoshi Portal → Uninstall**, from the installed **Start Menu → Uninstall Satoshi Portal**, or with **Uninstall Satoshi Portal.exe** in the install folder. It removes the app and its folder, the desktop and Start menu shortcuts, the Apps & Features entry and registry keys, the chat log and the downloaded model (`%APPDATA%\Satoshi Portal`), any crash reports, and the installer copy in `%LOCALAPPDATA%\satoshi-portal-updater` — everything, as before install. An update (installing the next version over it) keeps the chat and the model.
+
+The portable exe has no installer, so there is nothing to uninstall: delete the exe, and delete `%APPDATA%\Satoshi Portal` (paste that into File Explorer's address bar) to remove the chat log and the model too.
+
 Run from source on Windows (needs Node 22.12+): `npm install` then `npm start`.
 
-Files: `main.js` (Electron main: window + local file relay), `package.json` (Electron and electron-builder config), `index.html` (the whole app), `assets/vt323.ttf` (VT323 font).
+Files: `main.js` (Electron main: window + local file relay), `package.json` (Electron and electron-builder config), `build/installer.nsh` (NSIS uninstall hooks: shortcuts, chat log and model cleanup), `index.html` (the whole app), `assets/vt323.ttf` (VT323 font).
 
 ## Web preview
 
