@@ -625,7 +625,7 @@ function touchDevice() {
 }
 
 function pickModel() {
-  return state.smallOnly || touchDevice() ? MODELS.small : MODELS.big;
+  return state.smallOnly ? MODELS.small : MODELS.big;
 }
 
 async function pickDevice() {
