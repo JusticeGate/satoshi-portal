@@ -8,10 +8,15 @@
   },
   "license": "MIT",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JusticeGate/satoshi-portal.git"
+  },
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win --x64 --publish never"
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "release:win": "electron-builder --win --x64 --publish always"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -21,6 +26,17 @@
     "appId": "app.freemilk.satoshiportal",
     "productName": "Satoshi Portal",
     "copyright": "2009 cypherpunk systems",
+    "releaseInfo": {
+      "releaseName": "Satoshi Portal 0.1.0 for Windows"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "JusticeGate",
+        "repo": "satoshi-portal",
+        "releaseType": "release"
+      }
+    ],
     "directories": {
       "output": "dist"
     },

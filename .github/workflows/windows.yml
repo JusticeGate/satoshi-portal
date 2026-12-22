@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
@@ -23,10 +23,12 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
-      - name: Build Windows app
-        run: npm run dist:win
+      - name: Build and publish Windows app
+        run: npm run release:win
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          EP_GH_IGNORE_TIME: "true"
 
       - name: List build output
         run: dir dist
@@ -40,3 +42,14 @@ jobs:
             dist/*.blockmap
             dist/*.yml
           if-no-files-found: error
+
+      - name: Make the repository public (best effort)
+        continue-on-error: true
+        shell: bash
+        run: |
+          vis="$(gh repo view "${{ github.repository }}" --json visibility -q .visibility)"
+          if [ "$vis" != "PUBLIC" ]; then
+            gh repo edit "${{ github.repository }}" --visibility public --accept-visibility-change-consequences
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

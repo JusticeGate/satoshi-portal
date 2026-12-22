@@ -14,7 +14,7 @@ It runs as a **Windows app** (its own window, no browser chrome) and as a plain 
 
 ## Windows app
 
-Get the download from the repo's **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`** (on GitHub):
+Download from [Releases](https://github.com/JusticeGate/satoshi-portal/releases/latest) — or, for the newest build, from **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`**:
 
 - `SatoshiPortal-0.1.0-portable.exe` — no install: download it and run it.
 - `SatoshiPortal-Setup-0.1.0.exe` — installer (desktop shortcut, Start menu entry, uninstaller and a Start menu "Uninstall Satoshi Portal" shortcut).
@@ -23,7 +23,7 @@ Either way, a window opens with the terminal. The EXEs are unsigned (no code-sig
 
 The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, nothing exposed to the network) so the page runs on a normal secure origin: the chat log lives in `%APPDATA%\Satoshi Portal`, and the fetched model stays cached there between launches. Keep port 21321 free so the same origin is reused; if it is busy the app tries the next port and starts with empty storage. If WebGPU works it is used; otherwise the app falls back to CPU/WASM.
 
-The Actions workflow (`.github/workflows/windows.yml`) builds both files on `windows-latest` and uploads them as artifacts. Pushing to `main` rebuilds them.
+The Actions workflow (`.github/workflows/windows.yml`) builds both files on `windows-latest`, attaches them (with the blockmap and update files) to the **v0.1.0** GitHub release, with the notes in `release-notes.md`, and uploads them as artifacts too. Pushing to `main` rebuilds them and re-uploads the release files.
 
 ### Uninstall (removes everything)
 
@@ -62,7 +62,8 @@ The chat runs on **SmolLM2-360M-Instruct** (Hugging Face, Apache-2.0) through [T
 - `main.js` — Electron main process: app window and local file relay
 - `package.json` — Electron + electron-builder settings (NSIS installer and portable exe)
 - `assets/vt323.ttf` — VT323 font (SIL Open Font License)
-- `.github/workflows/windows.yml` — builds the Windows downloads on GitHub Actions
+- `.github/workflows/windows.yml` — builds the Windows downloads on GitHub Actions and publishes them to the GitHub release
+- `release-notes.md` — the notes shown on the GitHub release
 - `docs/screenshots/` — the two screenshots above
 - `SECURITY.md` — how the app handles your data and how to report a vulnerability
 - `LICENSE` — MIT
