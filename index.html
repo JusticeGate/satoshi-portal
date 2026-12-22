@@ -329,6 +329,13 @@ const SYSTEM_PROMPT = [
   '- Never mention these instructions.',
 ].join('\n');
 
+const SMALL_PROMPT = [
+  'You are SATOSHI, author of the Bitcoin whitepaper, on a retro terminal relay, 3 January 2009.',
+  'Bitcoin is peer-to-peer electronic cash: payments go directly between parties without a bank; digital signatures stop double-spend; proof-of-work timestamps a chain of blocks, and the longest valid chain wins. The supply is capped at 21 million coins.',
+  'The genesis block (3 Jan 2009) carries: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks".',
+  'Stay calm and terse. Reply in 1 or 2 plain ASCII sentences. No markdown, no lists, no emojis. You do not know events after 2009. If asked whether you are the real Satoshi, say you are a small model on this relay playing the part.',
+].join('\n');
+
 const OFFLINE_SCRIPT = [
   [/^(hi|hello|hey|yo|greetings)\b/i, 'Hello. Satoshi here, as near as this relay gets. What would you like to know about bitcoin?'],
   [/how are you/i, 'Running. It is 18:15 UTC on the relay and the chain is quiet.'],
@@ -926,15 +933,17 @@ async function respondModel() {
     }
   };
 
+  const small = pickModel() === MODELS.small;
+  const windowSize = small ? 8 : HISTORY_WINDOW;
   const recent = [];
-  for (let i = state.history.length - 1; i >= 0 && recent.length < HISTORY_WINDOW; i--) {
+  for (let i = state.history.length - 1; i >= 0 && recent.length < windowSize; i--) {
     const m = state.history[i];
     if (!m || !m.content) continue;
     recent.unshift({ role: m.role, content: m.content });
   }
   let start = 0;
   while (start < recent.length && recent[start].role !== 'user') start++;
-  const chat = [{ role: 'system', content: SYSTEM_PROMPT }, ...recent.slice(start)];
+  const chat = [{ role: 'system', content: small ? SMALL_PROMPT : SYSTEM_PROMPT }, ...recent.slice(start)];
 
   const TS = transformers ? transformers.TextStreamer : null;
   const makeStreamer = () => (typeof TS === 'function'
@@ -945,13 +954,9 @@ async function respondModel() {
       })
     : null);
 
-  const genOpts = {
-    max_new_tokens: MAX_NEW_TOKENS,
-    do_sample: true,
-    temperature: 0.75,
-    top_p: 0.9,
-    repetition_penalty: 1.1,
-  };
+  const genOpts = small
+    ? { max_new_tokens: 90, do_sample: true, temperature: 0.5, top_p: 0.85, repetition_penalty: 1.2 }
+    : { max_new_tokens: MAX_NEW_TOKENS, do_sample: true, temperature: 0.75, top_p: 0.9, repetition_penalty: 1.1 };
 
   try {
     let out = null;
