@@ -16,7 +16,7 @@ It runs as a **web app** at GitHub Pages and as a **Windows app** (its own windo
 
 Open **https://justicegate.github.io/satoshi-portal/** — nothing to install. It is sized for a phone (the terminal fills the screen, the keyboard slides it up and the prompt stays above it) and for a PC (it sits in a centered CRT window). GitHub Pages serves `index.html` and `assets/` straight from `main`; the Pages build runs on each push.
 
-The first run asks before contacting Satoshi's DB: **SmolLM2 360M** (~273 MB with WebGPU, ~388 MB on the CPU; a phone always uses the CPU). The browser caches it, so later visits load it from cache. If the browser drops the contact while it loads, the next visit retries on the CPU and then with the smaller **SmolLM2 135M** (~182 MB); `/cancel` stops a download mid-load and `/unlink` deletes the chat log, the cached model and the other files this site keeps in your browser. The offline archive answers at once if you tap "N -- stay offline".
+The first run asks before contacting Satoshi's DB. On a phone it uses the smaller **SmolLM2 135M** on the CPU (~182 MB, the 360M is too heavy for a phone browser); on a PC, **SmolLM2 360M** (~273 MB with WebGPU, ~388 MB on the CPU). The browser caches it, so later visits load it from cache. If the browser drops the contact while it loads, the next visit retries on the CPU and then with the smaller model; `/cancel` stops a download mid-load and `/unlink` deletes the chat log, the cached model and the other files this site keeps in your browser. The offline archive answers at once if you tap "N -- stay offline".
 
 ## Windows app
 
@@ -47,9 +47,9 @@ Tap Run in FreeMilk; the portal opens in the in-app browser (a private preview o
 
 ## First run: Satoshi's DB
 
-The chat runs on **SmolLM2-360M-Instruct** (Hugging Face, Apache-2.0) through [Transformers.js](https://huggingface.co/docs/transformers.js), loaded from jsDelivr and pinned to `@4.3.2`; if a phone's browser drops the contact while the DB loads, the next visit falls back to the smaller **SmolLM2-135M-Instruct**.
+The chat runs on **SmolLM2-360M-Instruct** on a PC and **SmolLM2-135M-Instruct** on a phone (Hugging Face, Apache-2.0) through [Transformers.js](https://huggingface.co/docs/transformers.js), loaded from jsDelivr and pinned to `@4.3.2`. Either way Satoshi stays as Satoshi and brings every reply back to Bitcoin.
 
-- On first start the portal asks for approval before contacting Satoshi's DB (downloading the model) from huggingface.co: about **273 MB** with WebGPU or **388 MB** on the CPU (a phone always uses the CPU); the fallback small model is about **182 MB**. Nothing is downloaded without your yes.
+- On first start the portal asks for approval before contacting Satoshi's DB (downloading the model) from huggingface.co: about **273 MB** with WebGPU or **388 MB** on the CPU on a PC, and about **182 MB** on a phone. Nothing is downloaded without your yes.
 - The weights are cached (browser Cache Storage, in `%APPDATA%\Satoshi Portal` in the Windows app), so later runs load from cache. Your chat log is kept in local storage on the device only.
 - If the browser drops the contact while the DB loads, the next visit retries on the CPU, and then with the smaller model. Type `/cancel` to stop a download, or `/unlink` to delete the chat log, the cached model and every file this site keeps in your browser.
 - If you decline, the terminal still works: the offline archive answers common Bitcoin questions. Type `/download` any time to contact Satoshi's DB.
@@ -59,7 +59,7 @@ The chat runs on **SmolLM2-360M-Instruct** (Hugging Face, Apache-2.0) through [T
 ## Commands
 
 - `/help` — list commands
-- `/download` — contact Satoshi's DB (first time: ~273-388 MB, cached after)
+- `/download` — contact Satoshi's DB (first time: ~273-388 MB on a PC, ~182 MB on a phone; cached after)
 - `/cancel` — stop the download while it loads
 - `/unlink` — unlink the DB (delete the chat log, cached model and browser files)
 - `/clear` — wipe the chat log
