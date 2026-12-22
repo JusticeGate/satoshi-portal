@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#04120a" />
 <meta name="format-detection" content="telephone=no" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="A retro terminal chat room set on 3 January 2009: talk to a small local model playing Satoshi Nakamoto." />
+<meta name="application-name" content="Satoshi Portal" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Satoshi Portal" />
 <title>Satoshi Portal — Jan 3 2009</title>
 <style>
 @font-face {
@@ -24,6 +31,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { background: #000; }
 body {
   background: #000 radial-gradient(120% 100% at 50% 0%, #0a1a11 0%, #030805 55%, #000 100%);
   color: var(--phos);
@@ -31,7 +39,9 @@ body {
   font-size: 18px;
   overflow: hidden;
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   overscroll-behavior: none;
 }
 .portal {
@@ -154,6 +164,9 @@ body {
 }
 .choice button:active { background: rgba(92, 255, 149, .2); }
 .choice button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .choice button { min-height: 42px; padding: 7px 13px 8px; font-size: 18px; }
+}
 .prog { white-space: pre-wrap; }
 .prog-bar { color: var(--phos); letter-spacing: 0; }
 .prompt {
@@ -461,6 +474,8 @@ function offlineAnswer(q) {
 
 /* ---------- viewport fit ---------- */
 
+let lastFit = '';
+
 function fit() {
   const vv = window.visualViewport;
   const vh = vv ? vv.height : window.innerHeight;
@@ -468,12 +483,16 @@ function fit() {
   const vtop = vv ? vv.offsetTop : 0;
   const vleft = vv ? vv.offsetLeft : 0;
   const desktop = vw >= 760;
-  const h = Math.min(vh - (desktop ? 24 : 0), desktop ? 900 : vh);
+  const h = Math.max(120, Math.min(vh - (desktop ? 24 : 0), desktop ? 900 : vh));
   const w = Math.min(vw, desktop ? 860 : vw);
-  portal.style.height = Math.max(120, h) + 'px';
+  const key = h + 'x' + w + '@' + vtop + ',' + vleft;
+  if (key === lastFit) return;
+  lastFit = key;
+  portal.style.height = h + 'px';
   portal.style.width = w + 'px';
-  portal.style.top = (vtop + (vh - Math.max(120, h)) / 2) + 'px';
+  portal.style.top = (vtop + (vh - h) / 2) + 'px';
   portal.style.left = (vleft + (vw - w) / 2) + 'px';
+  scroll();
 }
 
 /* ---------- boot ---------- */
@@ -926,6 +945,8 @@ async function init() {
     window.visualViewport.addEventListener('scroll', fit);
   }
   setInterval(fit, 800);
+  input.addEventListener('focus', () => setTimeout(fit, 250));
+  input.addEventListener('blur', () => setTimeout(fit, 250));
 
   input.disabled = true;
   await printBoot();

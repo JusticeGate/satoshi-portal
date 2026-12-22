@@ -23,6 +23,18 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
+      - name: Tag the release version
+        shell: bash
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null 2>&1; then
+            echo "tag $tag already exists on the remote"
+          else
+            git tag "$tag"
+            git push origin "refs/tags/$tag"
+            echo "created tag $tag"
+          fi
+
       - name: Build and publish Windows app
         run: npm run release:win
         env:

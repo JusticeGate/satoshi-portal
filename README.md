@@ -10,7 +10,13 @@ A retro terminal chat room that opens on **3 January 2009, 18:15 UTC**: talk to 
 
 The first is the first run: the terminal boots and asks whether to fetch the brain. The second is the offline archive answering while the model is not loaded; once you fetch the brain, replies come from the local model.
 
-It runs as a **Windows app** (its own window, no browser chrome) and as a plain web page.
+It runs as a **web app** at GitHub Pages and as a **Windows app** (its own window, no browser chrome).
+
+## Web app
+
+Open **https://justicegate.github.io/satoshi-portal/** — nothing to install. It is sized for a phone (the terminal fills the screen, the keyboard slides it up and the prompt stays above it) and for a PC (it sits in a centered CRT window). GitHub Pages serves `index.html` and `assets/` straight from `main`; the Pages build runs on each push.
+
+The first run asks before fetching the brain (~273 MB with WebGPU, ~388 MB without); the browser caches it, so later visits load it from cache. On a phone without WebGPU the model runs on the CPU (WASM): it works, but replies are slow, while the offline archive answers at once if you tap "N -- stay offline".
 
 ## Windows app
 
@@ -37,7 +43,7 @@ Files: `main.js` (Electron main: window + local file relay), `package.json` (Ele
 
 ## Web preview
 
-Tap Run in FreeMilk; the portal opens in the in-app browser. (The same `index.html` can also be opened from a local server without Electron.)
+Tap Run in FreeMilk; the portal opens in the in-app browser (a private preview of the same `index.html` that GitHub Pages serves).
 
 ## First run: the brain
 
