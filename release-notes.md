@@ -11,6 +11,6 @@ The EXEs are unsigned, so Windows SmartScreen may say "Windows protected your PC
 
 ## First run
 
-The terminal asks before fetching the small model: about 273 MB with WebGPU, 388 MB on CPU. The chat log and the model live in `%APPDATA%\Satoshi Portal` and are kept between launches. Uninstalling removes them too.
+The terminal asks before contacting Satoshi's DB (downloading the small model): about 273 MB with WebGPU or 388 MB on CPU. The chat log and the model live in `%APPDATA%\Satoshi Portal` and are kept between launches. Uninstalling removes them too. `/cancel` stops a download mid-load and `/unlink` deletes the chat log, the cached model and every file the site keeps in your browser.
 
 The persona is a small model playing Satoshi Nakamoto; it knows Bitcoin as of 2009 and does not pretend to know the future.

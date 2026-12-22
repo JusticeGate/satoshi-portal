@@ -169,6 +169,22 @@ body {
 }
 .prog { white-space: pre-wrap; }
 .prog-bar { color: var(--phos); letter-spacing: 0; }
+.prog button {
+  font: inherit; font-size: 15px;
+  line-height: 1.15;
+  color: var(--amber);
+  background: rgba(255, 195, 107, .07);
+  border: 1px solid rgba(255, 195, 107, .4);
+  border-radius: 5px;
+  padding: 1px 8px 2px;
+  text-shadow: 0 0 5px rgba(255, 195, 107, .28);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.prog button:active { background: rgba(255, 195, 107, .2); }
+@media (pointer: coarse) {
+  .prog button { min-height: 38px; padding: 5px 12px 6px; font-size: 17px; }
+}
 .prompt {
   flex: none;
   display: flex; align-items: center; gap: 8px;
@@ -265,13 +281,13 @@ body {
     <span class="brand">SATOSHI PORTAL</span>
     <span class="leds">
       <span class="led pwr"></span><span class="led-label">PWR</span>
-      <span class="led brain" id="brain-led"></span><span class="led-label">BRAIN</span>
+      <span class="led brain" id="brain-led"></span><span class="led-label">DB</span>
     </span>
   </div>
   <div class="screen">
     <div class="screen-bar">
       <span>JAN 3 2009 // 18:15 UTC</span>
-      <span id="status" class="status">MODEL: OFFLINE</span>
+      <span id="status" class="status">DB: OFFLINE</span>
     </div>
     <main class="terminal" id="terminal" role="log" aria-live="polite" aria-label="Satoshi Portal terminal"></main>
     <form class="prompt" id="prompt-form" autocomplete="off">
@@ -287,7 +303,10 @@ body {
   </div>
 </div>
 <script type="module">
-const MODEL_ID = 'HuggingFaceTB/SmolLM2-360M-Instruct';
+const MODELS = {
+  big: { id: 'HuggingFaceTB/SmolLM2-360M-Instruct', label: 'SmolLM2 360M', mb: 273, mbCpu: 388 },
+  small: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', label: 'SmolLM2 135M', mb: 118, mbCpu: 182 },
+};
 const TL_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const STORE_KEY = 'satoshi-portal:v1';
 const MAX_NEW_TOKENS = 140;
@@ -328,7 +347,7 @@ const OFFLINE_SCRIPT = [
   [/(bye|goodbye|see you)/i, 'Good luck. Keep your keys close.'],
   [/help/i, 'Ask me about bitcoin: the whitepaper, the genesis block, proof-of-work, Merkle trees, keys, privacy, and the 21 million cap.'],
 ];
-const OFFLINE_FALLBACK = 'The archive can only say so much before the brain is online. Fetch the small model with /download and ask me again.';
+const OFFLINE_FALLBACK = 'The archive can only say so much while Satoshi\'s DB is offline. Type /download to contact Satoshi\'s DB and ask me again.';
 
 const $ = (id) => document.getElementById(id);
 const portal = $('portal');
@@ -343,6 +362,9 @@ const state = {
   history: Array.isArray(loaded.history) ? loaded.history.filter((m) => m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant')) : [],
   consent: loaded.consent === 'yes' || loaded.consent === 'no' ? loaded.consent : null,
   downloaded: !!loaded.downloaded,
+  loadingInfo: loaded.loading && typeof loaded.loading === 'object' ? loaded.loading : null,
+  avoidWebgpu: !!loaded.avoidWebgpu,
+  smallOnly: !!loaded.smallOnly,
   modelReady: false,
   loading: false,
 };
@@ -354,6 +376,9 @@ let stick = true;
 let partial = null;
 let notedOffline = false;
 let saveTimer = 0;
+let abortCtl = null;
+let cancelAsked = false;
+let engineRun = 0;
 
 /* ---------- storage ---------- */
 
@@ -371,6 +396,9 @@ function writeStore() {
       history: state.history.slice(-400),
       consent: state.consent,
       downloaded: state.downloaded,
+      loading: state.loadingInfo,
+      avoidWebgpu: state.avoidWebgpu,
+      smallOnly: state.smallOnly,
     }));
   } catch {}
 }
@@ -439,9 +467,9 @@ function renderHistory() {
 /* ---------- status ---------- */
 
 function updateStatus() {
-  let text = 'MODEL: OFFLINE';
-  if (state.modelReady) text = busy ? 'THINKING' : 'MODEL: LOCAL';
-  else if (state.loading) text = 'FETCHING MODEL';
+  let text = 'DB: OFFLINE';
+  if (state.modelReady) text = busy ? 'THINKING' : 'DB: ONLINE';
+  else if (state.loading) text = 'CONTACTING DB';
   else if (busy) text = 'ARCHIVE';
   statusEl.textContent = text;
   statusEl.classList.toggle('on', state.modelReady);
@@ -531,14 +559,18 @@ async function printBoot() {
 
 function askConsent() {
   if (state.consent !== null || state.modelReady || state.loading) return;
+  const model = pickModel();
+  const size = state.avoidWebgpu || touchDevice()
+    ? '~' + model.mbCpu + ' MB'
+    : '~' + model.mb + '-' + model.mbCpu + ' MB';
   const box = el('div', 'line sys dialog');
   box.append(
-    el('div', '', '[sys] MODEL "satoshi-brain" is not downloaded yet.'),
-    el('div', '', '[sys] Fetch satoshi-brain (SmolLM2 360M, ~273-388 MB) from huggingface.co now?'),
+    el('div', '', '[sys] SATOSHI\'S DB is not downloaded yet.'),
+    el('div', '', '[sys] Contact Satoshi\'s DB (' + model.label + ', ' + size + ') from huggingface.co now?'),
     el('div', 'dim', '[sys] It runs entirely in this browser and stays cached. The transcript stays on this device.'),
   );
   const row = el('div', 'choice');
-  const yes = el('button', '', 'Y -- fetch brain');
+  const yes = el('button', '', 'Y -- contact Satoshi\'s DB');
   const no = el('button', '', 'N -- stay offline');
   yes.type = 'button';
   no.type = 'button';
@@ -555,12 +587,25 @@ function askConsent() {
     box.remove();
     state.consent = 'no';
     saveStore();
-    addSys('offline mode -- the archive answers only. /download fetches the brain later.', 'dim');
+    addSys('offline mode -- the archive answers only. /download contacts Satoshi\'s DB later.', 'dim');
     updateStatus();
   });
 }
 
+function touchDevice() {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
+  } catch {
+    return false;
+  }
+}
+
+function pickModel() {
+  return state.smallOnly || touchDevice() ? MODELS.small : MODELS.big;
+}
+
 async function pickDevice() {
+  if (state.avoidWebgpu || touchDevice()) return 'wasm';
   try {
     if ('gpu' in navigator) {
       const adapter = await navigator.gpu.requestAdapter();
@@ -570,14 +615,111 @@ async function pickDevice() {
   return 'wasm';
 }
 
+function cancelLoad() {
+  if (!state.loading) {
+    addSys('nothing to cancel.', 'dim');
+    return;
+  }
+  cancelAsked = true;
+  if (abortCtl) {
+    try { abortCtl.abort(); } catch {}
+  }
+  addSys('[sys] cancelling the contact...', 'dim');
+  updateStatus();
+}
+
+function askUnlink() {
+  const box = el('div', 'line sys dialog');
+  box.append(
+    el('div', '', '[sys] Unlink Satoshi\'s DB?'),
+    el('div', 'dim', '[sys] Deletes the chat log, the cached model and every file this site keeps in your browser.'),
+  );
+  const row = el('div', 'choice');
+  const yes = el('button', '', 'Y -- unlink DB');
+  const no = el('button', '', 'N -- keep it');
+  yes.type = 'button';
+  no.type = 'button';
+  row.append(yes, no);
+  box.append(row);
+  append(box);
+  yes.addEventListener('click', () => {
+    box.remove();
+    unlinkDb();
+  });
+  no.addEventListener('click', () => {
+    box.remove();
+    addSys('kept.', 'dim');
+  });
+}
+
+async function unlinkDb() {
+  engineRun++;
+  cancelAsked = true;
+  if (abortCtl) {
+    try { abortCtl.abort(); } catch {}
+  }
+  engine = null;
+  transformers = null;
+  state.history = [];
+  state.consent = null;
+  state.downloaded = false;
+  state.loadingInfo = null;
+  state.loading = false;
+  state.modelReady = false;
+  state.avoidWebgpu = false;
+  state.smallOnly = false;
+  notedOffline = false;
+  partial = null;
+  busy = false;
+  try { localStorage.clear(); } catch {}
+  try {
+    if (window.caches && caches.keys) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {}
+  try {
+    if (window.indexedDB && indexedDB.databases) {
+      const dbs = await indexedDB.databases();
+      for (const d of dbs) if (d && d.name) indexedDB.deleteDatabase(d.name);
+    }
+  } catch {}
+  terminal.textContent = '';
+  stick = true;
+  addSys('[sys] DB unlinked -- chat log, cached model and browser files deleted.', 'dim');
+  addSys('');
+  addSys('SATOSHI PORTAL relay -- 3 JAN 2009, 18:15 UTC.');
+  addSys('peer satoshi is on the line. ask anything about bitcoin. /help for commands.');
+  updateStatus();
+  askConsent();
+  scroll();
+}
+
+function finishCancel(prog) {
+  try { prog.stop.remove(); } catch {}
+  abortCtl = null;
+  cancelAsked = false;
+  state.loading = false;
+  state.modelReady = false;
+  state.loadingInfo = null;
+  state.consent = 'no';
+  saveStore();
+  flushStore();
+  addSys('contact cancelled -- the archive will answer. /download to try again.', 'dim');
+  updateStatus();
+}
+
 function makeProgressLine() {
   const line = el('div', 'line sys prog');
-  const label = el('span', '', 'fetch');
+  const label = el('span', '', 'contact');
   const bar = el('span', 'prog-bar', '[' + '-'.repeat(22) + ']');
   const pct = el('span', '', '0%');
-  line.append(label, ' ', bar, ' ', pct);
+  const stop = el('button', '', 'cancel');
+  stop.type = 'button';
+  stop.addEventListener('click', cancelLoad);
+  line.append(label, ' ', bar, ' ', pct, ' ', stop);
   append(line);
-  return { line, label, bar, pct };
+  return { line, label, bar, pct, stop };
 }
 
 function updateProgressLine(p, files) {
@@ -595,21 +737,35 @@ function updateProgressLine(p, files) {
   scroll();
 }
 
-function failLoad(msg) {
+function failLoad(msg, prog) {
+  if (prog) {
+    try { prog.stop.remove(); } catch {}
+  }
+  abortCtl = null;
+  cancelAsked = false;
   state.loading = false;
   state.modelReady = false;
-  addSys('model load failed: ' + msg + ' -- the archive will answer. /download to retry.', 'dim');
+  state.loadingInfo = null;
+  saveStore();
+  flushStore();
+  addSys('contact failed: ' + msg + ' -- the archive will answer. /download to try again.', 'dim');
   updateStatus();
 }
 
 async function loadEngine() {
   if (state.modelReady || state.loading) return;
+  const run = ++engineRun;
+  cancelAsked = false;
   state.loading = true;
   updateStatus();
+  const model = pickModel();
   const device = await pickDevice();
+  if (run !== engineRun) return;
   const dtype = device === 'webgpu' ? 'q4f16' : 'q4';
-  addSys('fetching satoshi-brain (' + MODEL_ID + ') -- first run downloads from huggingface.co, then it is cached.', 'dim');
-  addSys('device: ' + device + ' / dtype: ' + dtype + ' (about ' + (device === 'webgpu' ? '273' : '388') + ' MB).', 'dim');
+  state.loadingInfo = { model: model.id, device, dtype };
+  flushStore();
+  addSys('contacting Satoshi\'s DB (' + model.id + ') -- first run downloads from huggingface.co, then it is cached.', 'dim');
+  addSys('device: ' + device + ' / dtype: ' + dtype + ' (about ' + (device === 'webgpu' ? model.mb : model.mbCpu) + ' MB).', 'dim');
   const prog = makeProgressLine();
   const files = new Map();
   let tl = null;
@@ -618,11 +774,16 @@ async function loadEngine() {
     tl.env.useBrowserCache = true;
     tl.env.allowLocalModels = false;
   } catch (err) {
-    failLoad('cdn unreachable: ' + errMsg(err));
+    if (run === engineRun) failLoad('cdn unreachable: ' + errMsg(err), prog);
     return;
   }
+  if (run !== engineRun) return;
+  abortCtl = new AbortController();
+  const baseFetch = tl.env.fetch || window.fetch.bind(window);
+  tl.env.fetch = (url, opts) => baseFetch(url, { ...opts, signal: abortCtl.signal });
+  if (cancelAsked) abortCtl.abort();
   const onProgress = (ev) => {
-    if (!ev) return;
+    if (!ev || run !== engineRun) return;
     if (ev.status === 'progress' && ev.file && ev.total) {
       files.set(ev.file, { loaded: ev.loaded || 0, total: ev.total });
     } else if (ev.status === 'done' && ev.file) {
@@ -632,7 +793,7 @@ async function loadEngine() {
     if (files.size) updateProgressLine(prog, files);
   };
   const tryLoad = async (dev, dt) => {
-    const pipe = await tl.pipeline('text-generation', MODEL_ID, {
+    const pipe = await tl.pipeline('text-generation', model.id, {
       device: dev,
       dtype: dt,
       progress_callback: onProgress,
@@ -643,29 +804,47 @@ async function loadEngine() {
   try {
     res = await tryLoad(device, dtype);
   } catch (err1) {
+    if (run !== engineRun) return;
+    if (cancelAsked || (err1 && err1.name === 'AbortError')) {
+      finishCancel(prog);
+      return;
+    }
     if (device === 'webgpu') {
       addSys('webgpu failed (' + errMsg(err1) + ') -- retrying on wasm/q4.', 'dim');
+      state.avoidWebgpu = true;
+      state.loadingInfo = { model: model.id, device: 'wasm', dtype: 'q4' };
+      saveStore();
+      flushStore();
       files.clear();
       try {
         res = await tryLoad('wasm', 'q4');
       } catch (err2) {
-        failLoad(errMsg(err2));
+        if (run !== engineRun) return;
+        if (cancelAsked || (err2 && err2.name === 'AbortError')) {
+          finishCancel(prog);
+          return;
+        }
+        failLoad(errMsg(err2), prog);
         return;
       }
     } else {
-      failLoad(errMsg(err1));
+      failLoad(errMsg(err1), prog);
       return;
     }
   }
+  if (run !== engineRun) return;
+  try { prog.stop.remove(); } catch {}
   transformers = tl;
   engine = res.pipe;
   state.modelReady = true;
   state.loading = false;
   state.consent = 'yes';
   state.downloaded = true;
+  state.loadingInfo = null;
+  cancelAsked = false;
   saveStore();
   flushStore();
-  addSys('satoshi-brain online (' + res.dev + '/' + res.dt + ') -- ask about bitcoin.', 'dim');
+  addSys('Satoshi\'s DB online (' + res.dev + '/' + res.dt + ') -- ask about bitcoin.', 'dim');
   updateStatus();
 }
 
@@ -715,7 +894,7 @@ async function respondOffline(q) {
   saveStore();
   if (!state.modelReady && !notedOffline) {
     notedOffline = true;
-    addSys('// archive reply -- the brain is offline. /download fetches the model.', 'dim');
+    addSys('// archive reply -- Satoshi\'s DB is offline. /download contacts it.', 'dim');
   }
   busy = false;
   updateStatus();
@@ -860,7 +1039,9 @@ document.addEventListener('visibilitychange', () => {
 function showHelp() {
   addSys([
     '/help       this list',
-    '/download   fetch the small brain model (one time, cached after)',
+    '/download   contact Satoshi\'s DB (one time, cached after)',
+    '/cancel     stop the download while it loads',
+    '/unlink     unlink the DB (chat log, cached model, browser files)',
     '/clear      wipe the chat log (saved on this device)',
     '/about      what this relay is',
   ].join('\n'), 'dim');
@@ -869,7 +1050,7 @@ function showHelp() {
 function showAbout() {
   addSys([
     'SATOSHI PORTAL v0.1 -- a retro terminal relay set on 3 Jan 2009, 18:15 UTC.',
-    'Brain: SmolLM2-360M-Instruct (Apache-2.0), running locally in this browser via Transformers.js.',
+    'Satoshi\'s DB: ' + pickModel().label + '-Instruct (Apache-2.0), running locally in this browser via Transformers.js.',
     'The model is cached in this browser; your transcript stays in localStorage on this device. Nothing is sent to any server except the one-time model download from huggingface.co.',
     'The persona is a small model playing Satoshi Nakamoto, not the real Satoshi.',
   ].join('\n'), 'dim');
@@ -891,9 +1072,11 @@ function runCommand(line) {
   if (cmd === '/help') return showHelp();
   if (cmd === '/about') return showAbout();
   if (cmd === '/clear') return clearLog();
+  if (cmd === '/cancel') return cancelLoad();
+  if (cmd === '/unlink') return askUnlink();
   if (cmd === '/download') {
-    if (state.modelReady) addSys('brain is already online.', 'dim');
-    else if (state.loading) addSys('fetch already in progress...', 'dim');
+    if (state.modelReady) addSys('Satoshi\'s DB is already connected.', 'dim');
+    else if (state.loading) addSys('contact already in progress...', 'dim');
     else {
       state.consent = 'yes';
       saveStore();
@@ -962,12 +1145,31 @@ async function init() {
   stick = true;
   scroll();
 
+  if (state.loadingInfo) {
+    const last = state.loadingInfo;
+    const lastDevice = last.device || 'webgpu';
+    addSys('[sys] the last contact dropped while Satoshi\'s DB was loading (' + lastDevice + ').', 'dim');
+    if (lastDevice !== 'wasm') {
+      state.avoidWebgpu = true;
+      addSys('[sys] retrying on the cpu.', 'dim');
+    } else if (!state.smallOnly && last.model !== MODELS.small.id) {
+      state.smallOnly = true;
+      addSys('[sys] retrying with the smaller model.', 'dim');
+    } else {
+      state.consent = 'no';
+      addSys('[sys] leaving the DB offline -- the archive will answer. /download tries again.', 'dim');
+    }
+    state.loadingInfo = null;
+    saveStore();
+    flushStore();
+  }
+
   if (state.consent === 'yes') {
     loadEngine();
   } else if (state.consent === null) {
     askConsent();
   } else if (!state.downloaded) {
-    addSys('offline mode -- the archive answers only. /download fetches the brain.', 'dim');
+    addSys('offline mode -- the archive answers only. /download contacts Satoshi\'s DB.', 'dim');
   }
   updateStatus();
 

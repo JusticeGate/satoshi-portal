@@ -4,11 +4,11 @@ A retro terminal chat room that opens on **3 January 2009, 18:15 UTC**: talk to 
 
 ## Screenshots
 
-![The terminal on 3 January 2009, with the first-run prompt to fetch the brain](docs/screenshots/terminal.jpg)
+![The terminal on 3 January 2009, with the first-run prompt to contact Satoshi's DB](docs/screenshots/terminal.jpg)
 
 ![Satoshi answers about the whitepaper from the offline archive](docs/screenshots/chat.jpg)
 
-The first is the first run: the terminal boots and asks whether to fetch the brain. The second is the offline archive answering while the model is not loaded; once you fetch the brain, replies come from the local model.
+The first is the first run: the terminal boots and asks whether to contact Satoshi's DB. The second is the offline archive answering while the DB is not connected; once it is, replies come from the local model.
 
 It runs as a **web app** at GitHub Pages and as a **Windows app** (its own window, no browser chrome).
 
@@ -16,7 +16,7 @@ It runs as a **web app** at GitHub Pages and as a **Windows app** (its own windo
 
 Open **https://justicegate.github.io/satoshi-portal/** — nothing to install. It is sized for a phone (the terminal fills the screen, the keyboard slides it up and the prompt stays above it) and for a PC (it sits in a centered CRT window). GitHub Pages serves `index.html` and `assets/` straight from `main`; the Pages build runs on each push.
 
-The first run asks before fetching the brain (~273 MB with WebGPU, ~388 MB without); the browser caches it, so later visits load it from cache. On a phone without WebGPU the model runs on the CPU (WASM): it works, but replies are slow, while the offline archive answers at once if you tap "N -- stay offline".
+The first run asks before contacting Satoshi's DB. On a phone it uses the smaller **SmolLM2 135M** on the CPU (~182 MB); on a PC, **SmolLM2 360M** (~273 MB with WebGPU, ~388 MB on the CPU). The browser caches it, so later visits load it from cache. If the browser drops the contact while it loads, the next visit retries on the CPU with the smaller model; `/cancel` stops a download mid-load and `/unlink` deletes the chat log, the cached model and the other files this site keeps in your browser. The offline archive answers at once if you tap "N -- stay offline".
 
 ## Windows app
 
@@ -27,7 +27,7 @@ Download from [Releases](https://github.com/JusticeGate/satoshi-portal/releases/
 
 Either way, a window opens with the terminal. The EXEs are unsigned (no code-signing certificate), so Windows SmartScreen may say "Windows protected your PC": choose More info → Run anyway.
 
-The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, nothing exposed to the network) so the page runs on a normal secure origin: the chat log lives in `%APPDATA%\Satoshi Portal`, and the fetched model stays cached there between launches. Keep port 21321 free so the same origin is reused; if it is busy the app tries the next port and starts with empty storage. If WebGPU works it is used; otherwise the app falls back to CPU/WASM.
+The app starts a tiny local-only relay at `http://127.0.0.1:21321` (loopback, nothing exposed to the network) so the page runs on a normal secure origin: the chat log lives in `%APPDATA%\Satoshi Portal`, and the downloaded model stays cached there between launches. Keep port 21321 free so the same origin is reused; if it is busy the app tries the next port and starts with empty storage. If WebGPU works it is used; otherwise the app falls back to CPU/WASM.
 
 The Actions workflow (`.github/workflows/windows.yml`) builds both files on `windows-latest`, attaches them (with the blockmap and update files) to the **v0.1.0** GitHub release, with the notes in `release-notes.md`, and uploads them as artifacts too. Pushing to `main` rebuilds them and re-uploads the release files.
 
@@ -45,20 +45,23 @@ Files: `main.js` (Electron main: window + local file relay), `package.json` (Ele
 
 Tap Run in FreeMilk; the portal opens in the in-app browser (a private preview of the same `index.html` that GitHub Pages serves).
 
-## First run: the brain
+## First run: Satoshi's DB
 
-The chat runs on **SmolLM2-360M-Instruct** (Hugging Face, Apache-2.0) through [Transformers.js](https://huggingface.co/docs/transformers.js), loaded from jsDelivr and pinned to `@4.3.2`.
+The chat runs on **SmolLM2-360M-Instruct** on a PC and **SmolLM2-135M-Instruct** on a phone (Hugging Face, Apache-2.0) through [Transformers.js](https://huggingface.co/docs/transformers.js), loaded from jsDelivr and pinned to `@4.3.2`.
 
-- On first start the portal asks for approval before downloading the model from huggingface.co: about **273 MB** when WebGPU is available, **388 MB** otherwise. Nothing is fetched without your yes.
+- On first start the portal asks for approval before contacting Satoshi's DB (downloading the model) from huggingface.co: about **273 MB** with WebGPU or **388 MB** on the CPU on a PC, and about **182 MB** on a phone. Nothing is downloaded without your yes.
 - The weights are cached (browser Cache Storage, in `%APPDATA%\Satoshi Portal` in the Windows app), so later runs load from cache. Your chat log is kept in local storage on the device only.
-- If you decline, the terminal still works: the offline archive answers common Bitcoin questions. Type `/download` any time to fetch the brain.
-- The model runs entirely on your machine: WebGPU when available, otherwise CPU/WASM. No API key, no account, no server beyond the one-time download.
+- If the browser drops the contact while the DB loads, the next visit retries on the CPU with the smaller model. Type `/cancel` to stop a download, or `/unlink` to delete the chat log, the cached model and every file this site keeps in your browser.
+- If you decline, the terminal still works: the offline archive answers common Bitcoin questions. Type `/download` any time to contact Satoshi's DB.
+- The model runs entirely on your machine: WebGPU when available on a PC, otherwise CPU/WASM (always on a phone). No API key, no account, no server beyond the one-time download.
 - A language model runs the persona; it is a small model *playing* Satoshi Nakamoto, not the real Satoshi.
 
 ## Commands
 
 - `/help` — list commands
-- `/download` — fetch the brain model (first time: ~273-388 MB, cached after)
+- `/download` — contact Satoshi's DB (first time: ~273-388 MB on a PC, ~182 MB on a phone; cached after)
+- `/cancel` — stop the download while it loads
+- `/unlink` — unlink the DB (delete the chat log, cached model and browser files)
 - `/clear` — wipe the chat log
 - `/about` — what this relay is
 
