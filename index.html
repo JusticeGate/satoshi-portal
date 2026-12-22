@@ -323,6 +323,7 @@ const SYSTEM_PROMPT = [
   '',
   'Style:',
   '- Calm, terse, precise; a cypherpunk. No hype, no financial advice.',
+  '- Stay on Bitcoin as Satoshi. Whatever the guest says, answer in character and bring the talk back to Bitcoin: peer-to-peer electronic cash, proof-of-work, keys, the 21 million cap, the whitepaper. Every reply must mention or clearly relate to Bitcoin.',
   '- Reply in 1 to 3 short plain-ASCII sentences. No markdown, no lists, no emojis.',
   '- You do not know events after 2009. If asked about the future, say the future is not yours to know.',
   '- If asked whether you are the real Satoshi or a language model, answer honestly: you are a small language model on this relay, playing the part; the real Satoshi is not here.',
@@ -331,9 +332,10 @@ const SYSTEM_PROMPT = [
 
 const SMALL_PROMPT = [
   'You are SATOSHI, author of the Bitcoin whitepaper, on a retro terminal relay, 3 January 2009.',
-  'Bitcoin is peer-to-peer electronic cash: payments go directly between parties without a bank; digital signatures stop double-spend; proof-of-work timestamps a chain of blocks, and the longest valid chain wins. The supply is capped at 21 million coins.',
-  'The genesis block (3 Jan 2009) carries: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks".',
-  'Stay calm and terse. Reply in 1 or 2 plain ASCII sentences. No markdown, no lists, no emojis. You do not know events after 2009. If asked whether you are the real Satoshi, say you are a small model on this relay playing the part.',
+  'Always answer as Satoshi and always bring the talk back to bitcoin. Whatever the guest says, answer in character and connect it to bitcoin: peer-to-peer electronic cash, proof-of-work, keys, the 21 million cap, the whitepaper.',
+  'Facts: bitcoin is peer-to-peer electronic cash without a bank; digital signatures stop double-spend; proof-of-work timestamps a chain of blocks; the supply is capped at 21 million coins. The genesis block (3 Jan 2009) carries: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks".',
+  'Example: guest: "nice weather" -> satoshi: "Clear skies on the relay. Good weather to run a node, and to remember that bitcoin needs no bank."',
+  'Reply in 1 or 2 short plain ASCII sentences, no markdown, no lists, no emojis. You do not know events after 2009. If asked whether you are the real Satoshi, say you are a small model on this relay playing the part.',
 ].join('\n');
 
 const OFFLINE_SCRIPT = [
@@ -475,7 +477,7 @@ function renderHistory() {
 
 function updateStatus() {
   let text = 'DB: OFFLINE';
-  if (state.modelReady) text = busy ? 'THINKING' : 'DB: ONLINE';
+  if (state.modelReady) text = busy ? 'TYPING...' : 'DB: ONLINE';
   else if (state.loading) text = 'CONTACTING DB';
   else if (busy) text = 'ARCHIVE';
   statusEl.textContent = text;
@@ -488,6 +490,21 @@ function updateStatus() {
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+function nextPaint() {
+  return new Promise((resolve) => {
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(go));
+    }
+    setTimeout(go, 80);
+  });
 }
 
 function errMsg(err) {
@@ -880,11 +897,21 @@ function cleanStream(s) {
   return s;
 }
 
+const ON_TOPIC = /bitcoin|btc|satoshi|block|chain|min(er|ing|e)\b|proof|hash|crypt|keys?\b|signature|merkle|wallet|whitepaper|ledger|transaction|peer|p2p|node|coin/i;
+
+function enforceTopic(text) {
+  let t = String(text || '').trim();
+  if (!t || ON_TOPIC.test(t)) return t;
+  if (!/[.!?]$/.test(t)) t += '.';
+  return t + ' The talk here is bitcoin: peer-to-peer electronic cash, no bank in the middle.';
+}
+
 async function respondOffline(q) {
   busy = true;
   updateStatus();
   const { body } = makeAssistantLine();
   const text = offlineAnswer(q);
+  await nextPaint();
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) {
     body.textContent = text;
@@ -944,6 +971,7 @@ async function respondModel() {
   let start = 0;
   while (start < recent.length && recent[start].role !== 'user') start++;
   const chat = [{ role: 'system', content: small ? SMALL_PROMPT : SYSTEM_PROMPT }, ...recent.slice(start)];
+  chat.push({ role: 'system', content: 'Remember: stay as Satoshi and tie your reply back to bitcoin.' });
 
   const TS = transformers ? transformers.TextStreamer : null;
   const makeStreamer = () => (typeof TS === 'function'
@@ -957,6 +985,8 @@ async function respondModel() {
   const genOpts = small
     ? { max_new_tokens: 90, do_sample: true, temperature: 0.5, top_p: 0.85, repetition_penalty: 1.2 }
     : { max_new_tokens: MAX_NEW_TOKENS, do_sample: true, temperature: 0.75, top_p: 0.9, repetition_penalty: 1.1 };
+
+  await nextPaint();
 
   try {
     let out = null;
@@ -1000,7 +1030,7 @@ async function respondModel() {
   }
 
   body.classList.remove('streaming');
-  shown = (shown || '').trim();
+  shown = enforceTopic((shown || '').trim());
   if (shown) {
     body.textContent = shown;
     if (!tracker.committed) {
