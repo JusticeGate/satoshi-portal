@@ -2,9 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately through GitHub Security Advisories:
-
-https://github.com/JusticeGate/satoshi-portal/security/advisories/new
+Please report security issues privately through GitHub Security Advisories: on this repository, open the **Security** tab and click **Report a vulnerability** ([open an advisory](../../security/advisories/new)).
 
 Do not open a public issue for a vulnerability.
 
@@ -21,7 +19,7 @@ Do not open a public issue for a vulnerability.
 
 **No servers, no accounts, no keys.** The Windows app starts a small local HTTP server bound to `127.0.0.1` (port 21321, or the next free port) that serves the app's own files to the app's own window. It is not reachable from other machines. There are no API keys, logins, accounts, telemetry or analytics, and nothing you type is sent anywhere. The only outbound requests are the one-time model download from huggingface.co and the CDN loads from jsDelivr.
 
-**Where your data stays.** The transcript is stored in browser storage on your device — localStorage and Cache Storage in the Electron app (`%APPDATA%\Satoshi Portal`), or in the browser's storage for the site when you use the web app (https://justicegate.github.io/satoshi-portal/ or the FreeMilk preview). Anyone or anything that can read that user profile or browser can read your transcript. `/unlink` in the terminal deletes the chat log, the cached model and every file the site keeps in your browser (on the web app there is no uninstaller; `/unlink` is the way to remove it). **Do not paste secrets, keys or passwords into the chat.**
+**Where your data stays.** The transcript is stored in browser storage on your device — localStorage and Cache Storage in the Electron app (`%APPDATA%\Satoshi Portal`), or in the browser's storage for the site when you use the web app (the GitHub Pages site or the FreeMilk preview). Anyone or anything that can read that user profile or browser can read your transcript. `/unlink` in the terminal deletes the chat log, the cached model and every file the site keeps in your browser (on the web app there is no uninstaller; `/unlink` is the way to remove it). **Do not paste secrets, keys or passwords into the chat.**
 
 **What the app is not.** The "Satoshi" voice is a small language model (SmolLM2-360M-Instruct, or SmolLM2-135M-Instruct on a phone) playing a role. It is not the real Satoshi Nakamoto, and what it says may be wrong. Nothing in the terminal is financial advice.
 

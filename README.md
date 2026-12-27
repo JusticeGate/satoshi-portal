@@ -14,13 +14,13 @@ It runs as a **web app** at GitHub Pages and as a **Windows app** (its own windo
 
 ## Web app
 
-Open **https://justicegate.github.io/satoshi-portal/** — nothing to install. It is sized for a phone (the terminal fills the screen, the keyboard slides it up and the prompt stays above it) and for a PC (it sits in a centered CRT window). GitHub Pages serves `index.html` and `assets/` straight from `main`; the Pages build runs on each push.
+Open the **GitHub Pages** site for this repository — its address is in **Settings → Pages** (and under **Deployments → github-pages**) — nothing to install. It is sized for a phone (the terminal fills the screen, the keyboard slides it up and the prompt stays above it) and for a PC (it sits in a centered CRT window). GitHub Pages serves `index.html` and `assets/` straight from `main`; the Pages build runs on each push.
 
 The first run asks before contacting Satoshi's DB. On a phone it uses the smaller **SmolLM2 135M** on the CPU (~182 MB, the 360M is too heavy for a phone browser); on a PC, **SmolLM2 360M** (~273 MB with WebGPU, ~388 MB on the CPU). The browser caches it, so later visits load it from cache. If the browser drops the contact while it loads, the next visit retries on the CPU and then with the smaller model; `/cancel` stops a download mid-load and `/unlink` deletes the chat log, the cached model and the other files this site keeps in your browser. The offline archive answers at once if you tap "N -- stay offline".
 
 ## Windows app
 
-Download from [Releases](https://github.com/JusticeGate/satoshi-portal/releases/latest) — or, for the newest build, from **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`**:
+Download from [Releases](../../releases/latest) — or, for the newest build, from **Actions → Windows build → latest run → Artifacts → `satoshi-portal-windows`**:
 
 - `SatoshiPortal-0.1.0-portable.exe` — no install: download it and run it.
 - `SatoshiPortal-Setup-0.1.0.exe` — installer (desktop shortcut, Start menu entry, uninstaller and a Start menu "Uninstall Satoshi Portal" shortcut).
