@@ -53,8 +53,15 @@ The chat runs on **SmolLM2-360M-Instruct** on a PC and **SmolLM2-135M-Instruct**
 - The weights are cached (browser Cache Storage, in `%APPDATA%\Satoshi Portal` in the Windows app), so later runs load from cache. Your chat log is kept in local storage on the device only.
 - If the browser drops the contact while the DB loads, the next visit retries on the CPU, and then with the smaller model. Type `/cancel` to stop a download, or `/unlink` to delete the chat log, the cached model and every file this site keeps in your browser.
 - If you decline, the terminal still works: the offline archive answers common Bitcoin questions. Type `/download` any time to contact Satoshi's DB.
+- **Satoshi's notes** — the app carries a small hand-written knowledge base (`assets/knowledge.js`, about 20 Bitcoin topics). The offline archive answers from it, and the local model gets the matching notes as context for each reply, so answers stay specific and on Bitcoin even with the tiny model.
 - The model runs entirely on your machine: WebGPU when available, otherwise CPU/WASM. No API key, no account, no server beyond the one-time download.
 - A language model runs the persona; it is a small model *playing* Satoshi Nakamoto, not the real Satoshi. Every reply stays in character and comes back to Bitcoin.
+
+## Terminal shortcuts
+
+- Up / Down arrows recall earlier input, like a shell.
+- Tab completes a slash command (for example `/d` → `/download`); Tab on an ambiguous prefix lists the matches.
+- If you scroll up, a `[ latest ]` button appears above the prompt to jump back to the newest message.
 
 ## Commands
 
@@ -67,11 +74,14 @@ The chat runs on **SmolLM2-360M-Instruct** on a PC and **SmolLM2-135M-Instruct**
 
 ## Files
 
-- `index.html` — the whole app: CRT terminal, chat, commands, local model and offline archive
+- `index.html` — the whole app: CRT terminal, chat, commands, local model
+- `assets/knowledge.js` — Satoshi's notes: the offline knowledge base used by the archive and to ground the model's replies
 - `main.js` — Electron main process: app window and local file relay
 - `package.json` — Electron + electron-builder settings (NSIS installer and portable exe)
 - `assets/vt323.ttf` — VT323 font (SIL Open Font License)
 - `.github/workflows/windows.yml` — builds the Windows downloads on GitHub Actions and publishes them to the GitHub release
+- `.github/workflows/check.yml` — runs `node scripts/check.mjs` on every push (syntax, asset and id checks, knowledge-base retrieval tests)
+- `scripts/check.mjs` — the dependency-free check script
 - `release-notes.md` — the notes shown on the GitHub release
 - `docs/screenshots/` — the two screenshots above
 - `SECURITY.md` — how the app handles your data and how to report a vulnerability

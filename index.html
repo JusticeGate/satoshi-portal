@@ -185,6 +185,30 @@ body {
 @media (pointer: coarse) {
   .prog button { min-height: 38px; padding: 5px 12px 6px; font-size: 17px; }
 }
+.jump {
+  position: absolute;
+  right: 14px;
+  bottom: 58px;
+  z-index: 4;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.15;
+  color: var(--amber);
+  background: rgba(4, 18, 10, .94);
+  border: 1px solid rgba(255, 195, 107, .5);
+  border-radius: 5px;
+  padding: 2px 9px 3px;
+  text-shadow: 0 0 5px rgba(255, 195, 107, .3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.jump[hidden] { display: none; }
+.jump:active { background: rgba(255, 195, 107, .18); }
+.jump:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .jump { min-height: 40px; padding: 6px 12px 7px; font-size: 17px; }
+  .jump { bottom: 66px; }
+}
 .prompt {
   flex: none;
   display: flex; align-items: center; gap: 8px;
@@ -294,15 +318,18 @@ body {
       <label class="prompt-label" for="input">guest@relay:~$</label>
       <input id="input" name="input" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
     </form>
+    <button class="jump" id="jump" type="button" aria-label="Jump to the latest message" hidden>[ latest ]</button>
     <div class="crt" aria-hidden="true"></div>
     <div class="flicker" aria-hidden="true"></div>
   </div>
   <div class="bezel-bottom">
     <span>SP-MK1 // 21M CAP</span>
-    <span>LOCAL MODEL // NO SERVER</span>
+    <span id="bezel-model">LOCAL MODEL // NO SERVER</span>
   </div>
 </div>
 <script type="module">
+import { archiveAnswer as offlineAnswer, notesFor } from './assets/knowledge.js';
+
 const MODELS = {
   big: { id: 'HuggingFaceTB/SmolLM2-360M-Instruct', label: 'SmolLM2 360M', mb: 273, mbCpu: 388 },
   small: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', label: 'SmolLM2 135M', mb: 118, mbCpu: 182 },
@@ -338,26 +365,6 @@ const SMALL_PROMPT = [
   'Reply in 1 or 2 short plain ASCII sentences, no markdown, no lists, no emojis. You do not know events after 2009. If asked whether you are the real Satoshi, say you are a small model on this relay playing the part.',
 ].join('\n');
 
-const OFFLINE_SCRIPT = [
-  [/^(hi|hello|hey|yo|greetings)\b/i, 'Hello. Satoshi here, as near as this relay gets. What would you like to know about bitcoin?'],
-  [/how are you/i, 'Running. It is 18:15 UTC on the relay and the chain is quiet.'],
-  [/(who|what) are you|real satoshi|are you satoshi|language model|are you an ai/i, 'I am a small language model on this relay, playing the part of Satoshi. The real Satoshi, if such a person exists, is not at this keyboard.'],
-  [/genesis|jan 3|january 3|the times|bailout/i, 'Genesis block, 3 Jan 2009, 18:15 UTC. In its coinbase: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks". It is a timestamp, and a message.'],
-  [/whitepaper|white paper|the paper|abstract|what is bitcoin|about bitcoin|explain bitcoin/i, 'Bitcoin: a purely peer-to-peer version of electronic cash. Payments go directly from one party to another without a financial institution; digital signatures solve double-spend, and proof-of-work timestamps the transactions into a chain.'],
-  [/min(e|ing)|miner|proof of work|proof-of-work|pow\b/i, 'Mining is hashing a block header until the hash falls below a target. It proves the work spent to add a block, and each block chains its work to the last. The longest valid chain wins.'],
-  [/halv|21 ?million|supply|inflat|scarcity/i, 'The supply is capped at 21 million coins. The block reward starts at 50 coins and halves every 210,000 blocks. The rest is lost coins, and that is by design.'],
-  [/merkle/i, 'A block of transactions is hashed into a Merkle tree, and the root goes in the block header. One transaction can be proven to be in the block by a short path of hashes.'],
-  [/double.?spend/i, 'A digital token is easy to copy, and signatures alone do not stop a double-spend. A public chain of timestamped blocks does: nodes accept the longest valid chain and keep the first spend they see.'],
-  [/private key|signature|ecdsa|key pair|wallet|keys/i, 'Ownership is a private key and a signature; the network only sees public keys. Use a new key pair for every transaction and you leak less.'],
-  [/node|network|peer|relay/i, 'Nodes come and go. The network is robust in its unstructured simplicity; a node that drops out rejoins and finds the longest valid chain.'],
-  [/privacy|anonymous/i, 'Privacy is kept by a new key pair for each transaction, not by keeping the chain secret. The public sees that a transaction happened, but not who it was for.'],
-  [/price|worth|value|cost|market/i, 'There is no exchange yet; value is what people will pay for it. The market, not I, will have the last word.'],
-  [/(thanks|thank you)/i, 'You are welcome. Keep asking; the relay is open.'],
-  [/(bye|goodbye|see you)/i, 'Good luck. Keep your keys close.'],
-  [/help/i, 'Ask me about bitcoin: the whitepaper, the genesis block, proof-of-work, Merkle trees, keys, privacy, and the 21 million cap.'],
-];
-const OFFLINE_FALLBACK = 'The archive can only say so much while Satoshi\'s DB is offline. Type /download to contact Satoshi\'s DB and ask me again.';
-
 const $ = (id) => document.getElementById(id);
 const portal = $('portal');
 const terminal = $('terminal');
@@ -365,6 +372,9 @@ const form = $('prompt-form');
 const input = $('input');
 const statusEl = $('status');
 const brainLed = $('brain-led');
+const jumpBtn = $('jump');
+const bezelModel = $('bezel-model');
+const COMMANDS = ['/help', '/download', '/cancel', '/unlink', '/clear', '/about'];
 
 const loaded = loadStore();
 const state = {
@@ -388,6 +398,10 @@ let saveTimer = 0;
 let abortCtl = null;
 let cancelAsked = false;
 let engineRun = 0;
+const modelCaches = new Set();
+const inputHistory = [];
+let histPos = -1;
+let histDraft = '';
 
 /* ---------- storage ---------- */
 
@@ -437,6 +451,7 @@ function append(node) {
 }
 
 function scroll() {
+  jumpBtn.hidden = stick;
   if (!stick) return;
   terminal.scrollTop = terminal.scrollHeight;
 }
@@ -484,6 +499,7 @@ function updateStatus() {
   statusEl.classList.toggle('on', state.modelReady);
   brainLed.classList.toggle('on', state.modelReady);
   brainLed.classList.toggle('load', state.loading);
+  bezelModel.textContent = state.modelReady ? pickModel().label + ' // LOCAL' : 'LOCAL MODEL // NO SERVER';
 }
 
 /* ---------- helpers ---------- */
@@ -512,16 +528,19 @@ function errMsg(err) {
   return String(s).replace(/\s+/g, ' ').slice(0, 140);
 }
 
+async function listCacheNames() {
+  try {
+    return window.caches && caches.keys ? await caches.keys() : [];
+  } catch {
+    return [];
+  }
+}
+
 function lastUserText() {
   for (let i = state.history.length - 1; i >= 0; i--) {
     if (state.history[i].role === 'user') return state.history[i].content;
   }
   return '';
-}
-
-function offlineAnswer(q) {
-  for (const [re, a] of OFFLINE_SCRIPT) if (re.test(q)) return a;
-  return OFFLINE_FALLBACK;
 }
 
 /* ---------- viewport fit ---------- */
@@ -695,17 +714,20 @@ async function unlinkDb() {
   notedOffline = false;
   partial = null;
   busy = false;
-  try { localStorage.clear(); } catch {}
+  try { localStorage.removeItem(STORE_KEY); } catch {}
   try {
-    if (window.caches && caches.keys) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
+    const keys = await listCacheNames();
+    const ours = new Set(modelCaches);
+    for (const k of keys) if (/transformers|huggingface|smollm|onnx/i.test(k)) ours.add(k);
+    await Promise.all([...ours].map((k) => caches.delete(k).catch(() => false)));
+    modelCaches.clear();
   } catch {}
   try {
     if (window.indexedDB && indexedDB.databases) {
       const dbs = await indexedDB.databases();
-      for (const d of dbs) if (d && d.name) indexedDB.deleteDatabase(d.name);
+      for (const d of dbs) {
+        if (d && d.name && /transformers|huggingface|smollm|onnx/i.test(d.name)) indexedDB.deleteDatabase(d.name);
+      }
     }
   } catch {}
   terminal.textContent = '';
@@ -825,6 +847,7 @@ async function loadEngine() {
     return { pipe, dev, dt };
   };
   let res = null;
+  const beforeCaches = new Set(await listCacheNames());
   try {
     res = await tryLoad(device, dtype);
   } catch (err1) {
@@ -857,6 +880,7 @@ async function loadEngine() {
     }
   }
   if (run !== engineRun) return;
+  for (const name of await listCacheNames()) if (!beforeCaches.has(name)) modelCaches.add(name);
   try { prog.stop.remove(); } catch {}
   transformers = tl;
   engine = res.pipe;
@@ -893,17 +917,23 @@ function cleanStream(s) {
   s = s.replace(/<\|[^|>$]*\|>/g, '').replace(/<\/?s>/g, '');
   const lt = s.lastIndexOf('<');
   if (lt !== -1 && !s.slice(lt).includes('>') && s.length - lt < 32) s = s.slice(0, lt);
-  s = s.replace(/^\s+/, '');
+  s = s.replace(/^\s+/, '').replace(/^satoshi\s*[:>]\s*/i, '');
   return s;
+}
+
+function tidy(text) {
+  return String(text || '').replace(/\s+/g, ' ').trim();
 }
 
 const ON_TOPIC = /bitcoin|btc|satoshi|block|chain|min(er|ing|e)\b|proof|hash|crypt|keys?\b|signature|merkle|wallet|whitepaper|ledger|transaction|peer|p2p|node|coin/i;
 
-function enforceTopic(text) {
-  let t = String(text || '').trim();
-  if (!t || ON_TOPIC.test(t)) return t;
+function enforceTopic(text, notes) {
+  let t = tidy(text);
+  if (!t) return t;
+  if (ON_TOPIC.test(t)) return t;
+  if (notes && notes.length) return notes[0].text;
   if (!/[.!?]$/.test(t)) t += '.';
-  return t + ' The talk here is bitcoin: peer-to-peer electronic cash, no bank in the middle.';
+  return t + ' Here the talk is bitcoin: peer-to-peer electronic cash, no bank in the middle.';
 }
 
 async function respondOffline(q) {
@@ -962,6 +992,8 @@ async function respondModel() {
 
   const small = pickModel() === MODELS.small;
   const windowSize = small ? 8 : HISTORY_WINDOW;
+  const notes = notesFor(lastUserText(), 2);
+  const noteText = notes.length ? '\nNotes from your memory on this: ' + notes.map((n) => n.text).join(' ') : '';
   const recent = [];
   for (let i = state.history.length - 1; i >= 0 && recent.length < windowSize; i--) {
     const m = state.history[i];
@@ -970,7 +1002,7 @@ async function respondModel() {
   }
   let start = 0;
   while (start < recent.length && recent[start].role !== 'user') start++;
-  const chat = [{ role: 'system', content: small ? SMALL_PROMPT : SYSTEM_PROMPT }, ...recent.slice(start)];
+  const chat = [{ role: 'system', content: (small ? SMALL_PROMPT : SYSTEM_PROMPT) + noteText }, ...recent.slice(start)];
   chat.push({ role: 'system', content: 'Remember: stay as Satoshi and tie your reply back to bitcoin.' });
 
   const TS = transformers ? transformers.TextStreamer : null;
@@ -1030,7 +1062,7 @@ async function respondModel() {
   }
 
   body.classList.remove('streaming');
-  shown = enforceTopic((shown || '').trim());
+  shown = enforceTopic(shown, notes);
   if (shown) {
     body.textContent = shown;
     if (!tracker.committed) {
@@ -1086,6 +1118,7 @@ function showAbout() {
   addSys([
     'SATOSHI PORTAL v0.1 -- a retro terminal relay set on 3 Jan 2009, 18:15 UTC.',
     'Satoshi\'s DB: ' + pickModel().label + '-Instruct (Apache-2.0), running locally in this browser via Transformers.js.',
+    'Replies are grounded in Satoshi\'s notes, an offline knowledge base (assets/knowledge.js) that also answers while the DB is offline.',
     'The model is cached in this browser; your transcript stays in localStorage on this device. Nothing is sent to any server except the one-time model download from huggingface.co.',
     'The persona is a small model playing Satoshi Nakamoto, not the real Satoshi.',
   ].join('\n'), 'dim');
@@ -1131,6 +1164,10 @@ function submitUser(rawText) {
     addSys('relay busy -- one reply at a time.', 'dim');
     return;
   }
+  if (inputHistory[inputHistory.length - 1] !== text) inputHistory.push(text);
+  if (inputHistory.length > 100) inputHistory.shift();
+  histPos = -1;
+  histDraft = '';
   input.value = '';
   stick = true;
   addUserLine(text);
@@ -1149,8 +1186,63 @@ form.addEventListener('submit', (e) => {
   submitUser(input.value);
 });
 
+function caretToEnd() {
+  try { input.setSelectionRange(input.value.length, input.value.length); } catch {}
+}
+
+input.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowUp') {
+    if (!inputHistory.length) return;
+    e.preventDefault();
+    if (histPos === -1) {
+      histDraft = input.value;
+      histPos = inputHistory.length - 1;
+    } else if (histPos > 0) {
+      histPos--;
+    }
+    input.value = inputHistory[histPos];
+    caretToEnd();
+  } else if (e.key === 'ArrowDown') {
+    if (histPos === -1) return;
+    e.preventDefault();
+    if (histPos < inputHistory.length - 1) {
+      histPos++;
+      input.value = inputHistory[histPos];
+    } else {
+      histPos = -1;
+      input.value = histDraft;
+    }
+    caretToEnd();
+  } else if (e.key === 'Tab') {
+    const raw = input.value;
+    if (!raw.startsWith('/') || raw.includes(' ')) return;
+    const matches = COMMANDS.filter((c) => c.startsWith(raw));
+    if (!matches.length) return;
+    e.preventDefault();
+    if (matches.length === 1) {
+      input.value = matches[0] + ' ';
+    } else {
+      let prefix = matches[0];
+      for (const m of matches) {
+        while (!m.startsWith(prefix)) prefix = prefix.slice(0, -1);
+      }
+      input.value = prefix;
+      if (prefix === raw) addSys(matches.join('  '), 'dim');
+    }
+    caretToEnd();
+  }
+});
+
+jumpBtn.addEventListener('click', () => {
+  stick = true;
+  jumpBtn.hidden = true;
+  terminal.scrollTop = terminal.scrollHeight;
+});
+
 terminal.addEventListener('scroll', () => {
   stick = terminal.scrollTop + terminal.clientHeight >= terminal.scrollHeight - 48;
+  jumpBtn.hidden = stick;
 }, { passive: true });
 
 /* ---------- init ---------- */
